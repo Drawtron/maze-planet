@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maze Planet</title>
+<!-- licenses -->
+<style>
+<!-- styles -->
+</style>
+</head>
+<body>
+<section id="launch">
+  <img src="planet-preview.jpg" alt="">
+  <div><strong>Maze Planet</strong>
+  <p id="launchMessage">This is a still preview. To play, download the HTML file and open it in Chrome, Edge or Safari with WebGL 2 enabled.</p></div>
+</section>
+<header>
+  <section id="telemetry" class="panel">
+    <h1><span class="orb" aria-hidden="true"></span><span id="planetTitle">Maze Planet</span></h1>
+    <span id="regionName"></span>
+    <div id="scoreHud" hidden>
+      <small>Score</small>
+      <strong id="scoreValue">0</strong>
+      <small id="bestValue">Best 0</small>
+      <div id="comboMeter" hidden>
+        <div id="comboLabel"></div>
+        <div class="meter"><span id="comboFill"></span></div>
+      </div>
+      <div id="powerMeter" hidden>Geode power
+        <div class="meter"><span id="powerFill"></span></div>
+      </div>
+    </div>
+  </section>
+  <div class="badges panel">
+    <div id="flagsBadge" class="stat" aria-live="polite"></div>
+    <div id="geodesBadge" class="stat"><span class="gem" aria-hidden="true"></span><div><small>Geodes</small><b id="geodeCount">0/3</b></div></div>
+    <div id="pelletsBadge" class="stat"><span id="dustDial" aria-hidden="true"></span><div><small>Dust</small><b id="dustCount">0/90</b></div></div>
+    <div id="livesBadge" aria-live="polite"><div><small>Lives</small><span id="lifeIcons" role="img" aria-label="3 lives"><i class="life"></i><i class="life"></i><i class="life"></i></span></div></div>
+  </div>
+</header>
+<dialog id="pause" aria-labelledby="pauseTitle">
+  <h2 id="pauseTitle">Paused</h2>
+  <div id="tuning"></div>
+  <p id="padStatus" aria-live="polite"></p>
+  <div id="controls">
+    <button id="resume" class="primary" autofocus>Resume</button>
+    <button id="bAuto" aria-pressed="false">Autopilot</button>
+    <button id="bDrive" aria-pressed="true">Walk</button>
+    <button id="bTime" aria-pressed="false">Day</button>
+    <button id="bSound" aria-pressed="true">Sound</button>
+    <button id="bNew">New planet</button>
+    <button id="pauseMode">The Bloom</button>
+    <button id="pauseObs" hidden>★ Observatory</button>
+  </div>
+  <small id="modeHint">The Bloom: dust chase &amp; geode power mode at the Resonance Stone.</small>
+  <label id="bloomTierRow" for="bloomTier" hidden>Bloom tier
+    <select id="bloomTier" aria-label="Bloom starting tier"></select>
+  </label>
+  <label id="mix" for="musicLevel">Undersong
+    <input type="range" id="musicLevel" min="0" max="100" step="1" value="65">
+    <output id="musicValue" for="musicLevel">65%</output>
+  </label>
+  <details id="instruments">
+    <summary>Play the Undersong · Effects</summary>
+    <div class="instrumentRow">
+      <select id="voice" aria-label="Instrument"></select>
+      <button id="listen">Play motif</button>
+      <button id="repeatFx" aria-pressed="false">Repeat</button>
+    </div>
+    <div id="keys" aria-label="Planet scale"></div>
+    <small>Turn on Sound to play.</small>
+    <section id="fx" aria-label="Effects">
+      <div class="fxTitle">Effects <span id="fxState" aria-live="polite"></span></div>
+      <div class="fxPresets">
+        <button data-preset="Auto">Auto</button><button data-preset="Dry">Dry</button><button data-preset="Orbit">Orbit</button>
+        <button data-preset="Dub">Dub</button><button data-preset="Drift">Drift</button>
+      </div>
+      <p>Auto follows the terrain. Tap Dry to compare.</p>
+      <div id="terrainFx" hidden>
+        <div>Canyon<meter data-field="canyon" aria-label="Canyon" value="0"></meter><span></span></div>
+        <div>Mist<meter data-field="mist" aria-label="Mist" value="0"></meter><span></span></div>
+        <div>Heat<meter data-field="heat" aria-label="Heat" value="0"></meter><span></span></div>
+      </div>
+    </section>
+  </details>
+  <details id="worldTools">
+    <summary>Planet code · Saves</summary>
+    <form id="planetForm" autocomplete="off">
+      <label for="planetCode">Planet code</label>
+      <div class="seedRow">
+        <input id="planetCode" aria-describedby="seedNote" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+        <button type="button" id="copyCode">Copy</button>
+        <button type="submit" id="loadCode">Load</button>
+      </div>
+      <div id="seedNote" role="status"></div>
+    </form>
+    <section id="saves" aria-label="Saved progress">
+      <div id="saveStatus" role="status">Checking saves…</div>
+      <select id="visited" aria-label="Revisit a saved planet"></select>
+      <div class="saveActions">
+        <button id="exportSave">Export save</button>
+        <button id="importSave">Import save</button>
+        <button id="replayIntro" type="button">Replay intro</button>
+        <input type="file" id="saveFile" accept=".json,application/json" hidden>
+      </div>
+      <div id="saveNote" role="status"></div>
+    </section>
+  </details>
+  <p id="guide"></p>
+</dialog>
+<dialog id="results" aria-labelledby="resultTitle">
+  <h2 id="resultTitle">Run complete</h2>
+  <small>Final score</small>
+  <strong id="finalScore"></strong>
+  <div id="finalBest"></div>
+  <p id="runStats"></p>
+  <button id="retry" class="primary" autofocus>Play again</button>
+  <button id="backToMaze">Exploration</button>
+</dialog>
+<dialog id="observatory" aria-labelledby="obsTitle">
+  <h2 id="obsTitle">✦ Ancient Telescope · Observatory</h2>
+  <canvas id="obsChart" width="360" height="180" aria-label="Star chart of visited worlds"></canvas>
+  <div class="obsCard">
+    <strong id="obsCode"></strong>
+    <div id="obsStatus"></div>
+    <small id="obsTuning"></small>
+    <small id="obsRule"></small>
+    <div id="obsMotif" aria-label="Planet motif signature"></div>
+  </div>
+  <div class="obsActions">
+    <button id="obsPlay" type="button">Play planet song</button>
+    <button id="obsVisit" class="primary" type="button">Return to surface</button>
+    <button id="obsClose" type="button">Close</button>
+  </div>
+</dialog>
+<div id="hint"></div>
+<div id="awakeningTitle" aria-hidden="true">MAZE PLANET</div>
+<div id="toast" role="status">Flag reached!</div>
+<div id="pad" class="on" aria-label="Steering pad">
+  <button data-d="up" aria-label="Forward">▲</button>
+  <button data-d="left" aria-label="Left">◀</button>
+  <button data-d="right" aria-label="Right">▶</button>
+  <button data-d="down" aria-label="Back">▼</button>
+</div>
+<nav id="bar" aria-label="Game controls">
+  <button id="bCam">Planet cam</button>
+  <button id="bAutoBar" aria-pressed="false">Auto</button>
+  <button id="bPing" aria-pressed="false">Ping</button>
+  <button id="bMode">The Bloom</button>
+  <button id="bObs" hidden>★ Observatory</button>
+  <button id="bMenu" aria-haspopup="dialog">Pause</button>
+</nav>
+<aside id="devHud" aria-hidden="true"></aside>
+<div id="err">This scene needs WebGL, which this browser has turned off.</div>
+
+<script>
+window.__mazeBooted=false;
+document.getElementById('launchMessage').textContent='Forming your planet…';
+window.addEventListener('error',e=>{const el=document.getElementById('err');if(el){el.style.display='grid';el.textContent='Error: '+(e.message||e.error);}});
+window.addEventListener('unhandledrejection',e=>{const el=document.getElementById('err');if(el){el.style.display='grid';el.textContent='Error: '+(e.reason&&e.reason.message||e.reason);}});
+setTimeout(()=>{if(!window.__mazeBooted) document.getElementById('launchMessage').textContent='Still waiting for 3D. If you’re in a file preview, download the HTML and open it in Chrome, Edge or Safari.';},5000);
+</script>
+
+<script>
+<!-- module -->
+</script>
+</body>
+</html>

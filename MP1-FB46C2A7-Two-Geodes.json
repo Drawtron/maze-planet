@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "revision": 1,
+  "active": "MP1-FB46C2A7",
+  "player": {
+    "best": 0,
+    "sound": true,
+    "night": null
+  },
+  "planets": {
+    "MP1-FB46C2A7": {
+      "cell": 348,
+      "goal": 63,
+      "flags": 0,
+      "clears": 0,
+      "geodes": [
+        0,
+        1
+      ]
+    }
+  }
+}

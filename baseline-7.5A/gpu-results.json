@@ -1,0 +1,290 @@
+{
+  "digest": "e6d27bd77b0d7be5510a0dfe7c26b42d6093271937f66c88000ae81e6bd38916",
+  "errors": [],
+  "checks": [
+    {
+      "name": "WebGL startup",
+      "pass": true
+    },
+    {
+      "name": "auto chase",
+      "pass": true
+    },
+    {
+      "name": "pause freezes movement and weather",
+      "pass": true
+    },
+    {
+      "name": "resume",
+      "pass": true
+    },
+    {
+      "name": "key steering",
+      "pass": true
+    },
+    {
+      "name": "dust score",
+      "pass": true
+    },
+    {
+      "name": "last life results",
+      "pass": true
+    },
+    {
+      "name": "simulated controller A retry",
+      "pass": true
+    },
+    {
+      "name": "touch chase",
+      "pass": true
+    },
+    {
+      "name": "touch steering",
+      "pass": true
+    },
+    {
+      "name": "touch ping",
+      "pass": true
+    },
+    {
+      "name": "reduced motion",
+      "pass": true
+    },
+    {
+      "name": "no game errors",
+      "pass": true
+    }
+  ],
+  "samples": [
+    {
+      "label": "planet idle",
+      "frames": 360,
+      "fps": 60,
+      "p95ms": 16.7,
+      "gameMode": "maze",
+      "cur": 134,
+      "to": -1,
+      "t": 0,
+      "auto": false,
+      "running": false,
+      "chase": false,
+      "arcade": false,
+      "lives": 3,
+      "pelletsCollected": 0,
+      "runScore": 0,
+      "climateTime": 7.1048000000119265,
+      "weather": 163,
+      "sky": false,
+      "phase": 0,
+      "pause": false,
+      "end": false,
+      "region": "Copper Steps",
+      "calls": 388,
+      "triangles": 489723,
+      "geometries": 128,
+      "textures": 14,
+      "err": "",
+      "footprints": 0
+    },
+    {
+      "label": "chase autopilot after eruption",
+      "frames": 360,
+      "fps": 60,
+      "p95ms": 16.7,
+      "gameMode": "maze",
+      "cur": 279,
+      "to": 278,
+      "t": 0.17519114169537106,
+      "auto": true,
+      "running": false,
+      "chase": true,
+      "arcade": false,
+      "lives": 3,
+      "pelletsCollected": 0,
+      "runScore": 0,
+      "climateTime": 14.514699999988073,
+      "weather": 177,
+      "sky": false,
+      "phase": 1,
+      "pause": false,
+      "end": false,
+      "region": "Copper Steps",
+      "calls": 171,
+      "triangles": 480896,
+      "geometries": 129,
+      "textures": 14,
+      "err": "",
+      "footprints": 20
+    },
+    {
+      "label": "arcade movement",
+      "frames": 360,
+      "fps": 60,
+      "p95ms": 16.8,
+      "gameMode": "pacman",
+      "cur": 78,
+      "to": 79,
+      "t": 0.3046647208292122,
+      "auto": false,
+      "running": true,
+      "chase": false,
+      "arcade": true,
+      "lives": 3,
+      "pelletsCollected": 7,
+      "runScore": 100,
+      "climateTime": 6.547300000011925,
+      "weather": 160,
+      "sky": false,
+      "phase": 0.4528499999990066,
+      "pause": false,
+      "end": false,
+      "region": "Cinder Crown",
+      "calls": 347,
+      "triangles": 491020,
+      "geometries": 148,
+      "textures": 14,
+      "err": "",
+      "footprints": 35
+    }
+  ],
+  "restarts": [
+    {
+      "i": 0,
+      "cur": 319,
+      "region": "Fossil Shelf",
+      "buildMs": 784.3000000119209,
+      "geometries": 183,
+      "textures": 14,
+      "footprints": 35,
+      "heapMiB": 9.8
+    },
+    {
+      "i": 1,
+      "cur": 319,
+      "region": "Fossil Shelf",
+      "buildMs": 810.7000000476837,
+      "geometries": 203,
+      "textures": 14,
+      "footprints": 34,
+      "heapMiB": 9.8
+    },
+    {
+      "i": 2,
+      "cur": 319,
+      "region": "Fossil Shelf",
+      "buildMs": 831.3000000119209,
+      "geometries": 223,
+      "textures": 14,
+      "footprints": 34,
+      "heapMiB": 10.1
+    },
+    {
+      "i": 3,
+      "cur": 319,
+      "region": "Fossil Shelf",
+      "buildMs": 820.4000000357628,
+      "geometries": 243,
+      "textures": 14,
+      "footprints": 34,
+      "heapMiB": 10.1
+    },
+    {
+      "i": 4,
+      "cur": 319,
+      "region": "Fossil Shelf",
+      "buildMs": 832.6999999880791,
+      "geometries": 263,
+      "textures": 14,
+      "footprints": 34,
+      "heapMiB": 10.2
+    },
+    {
+      "i": 5,
+      "cur": 319,
+      "region": "Fossil Shelf",
+      "buildMs": 795.4000000357628,
+      "geometries": 283,
+      "textures": 14,
+      "footprints": 33,
+      "heapMiB": 10.3
+    },
+    {
+      "i": 6,
+      "cur": 319,
+      "region": "Fossil Shelf",
+      "buildMs": 807.0999999642372,
+      "geometries": 303,
+      "textures": 14,
+      "footprints": 33,
+      "heapMiB": 10.3
+    },
+    {
+      "i": 7,
+      "cur": 319,
+      "region": "Fossil Shelf",
+      "buildMs": 808,
+      "geometries": 323,
+      "textures": 14,
+      "footprints": 33,
+      "heapMiB": 10.3
+    },
+    {
+      "i": 8,
+      "cur": 319,
+      "region": "Fossil Shelf",
+      "buildMs": 805.8000000119209,
+      "geometries": 343,
+      "textures": 14,
+      "footprints": 32,
+      "heapMiB": 10.4
+    },
+    {
+      "i": 9,
+      "cur": 319,
+      "region": "Fossil Shelf",
+      "buildMs": 821.0999999642372,
+      "geometries": 363,
+      "textures": 14,
+      "footprints": 32,
+      "heapMiB": 10.4
+    },
+    {
+      "i": 10,
+      "cur": 319,
+      "region": "Fossil Shelf",
+      "buildMs": 804,
+      "geometries": 383,
+      "textures": 14,
+      "footprints": 32,
+      "heapMiB": 10.4
+    }
+  ],
+  "browser": "160.0.8195.19",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 3GB (0x00001C02) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "boot": {
+    "gameMode": "maze",
+    "cur": 134,
+    "to": -1,
+    "t": 0,
+    "auto": false,
+    "running": false,
+    "chase": false,
+    "arcade": false,
+    "lives": 3,
+    "pelletsCollected": 0,
+    "runScore": 0,
+    "climateTime": 0.20810000002384185,
+    "weather": 173,
+    "sky": false,
+    "phase": 0,
+    "pause": false,
+    "end": false,
+    "region": "Copper Steps",
+    "calls": 384,
+    "triangles": 489333,
+    "geometries": 128,
+    "textures": 14,
+    "err": "",
+    "footprints": 0
+  }
+}

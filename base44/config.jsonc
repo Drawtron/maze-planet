@@ -1,0 +1,9 @@
+// Base44 Project Configuration
+{
+  "name": "tiny-planet-maze",
+  "description": "Interactive 3D mineral tiny-planet maze in Three.js",
+  "visibility": "public",
+  "site": {
+    "outputDirectory": "./dist"
+  }
+}

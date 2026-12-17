@@ -1,0 +1,37 @@
+import {crossPass} from './discovery.mjs';
+import {chromium} from 'playwright-core';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({args:['--enable-gpu','--use-angle=d3d11']});
+try{
+ const p=await browser.newPage({viewport:{width:1100,height:740}});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ p.on('console',e=>{if(e.type()==='error')errors.push(e.text())});
+ await p.route('**/*',r=>r.fulfill({contentType:'text/html',body:readFileSync('dist/index.html','utf8')}));
+ const code='MP1-FB46C2A7';
+ await p.goto('http://localhost/#'+code);
+ await p.waitForFunction(()=>window.__mazeBooted);
+ const save=()=>p.evaluate(()=>JSON.parse(localStorage['mazePlanet.progress']));
+ const shot=async label=>{await p.waitForTimeout(2200);await p.screenshot({path:'artifacts/traveller-'+label+'.png'})};
+ await crossPass(p);
+ await p.keyboard.down('w');
+ await p.waitForSelector('#bCam');
+ await p.keyboard.up('w');
+ assert.equal((await save()).player.first,code);
+ assert.equal(await p.textContent('#bTime'),'Day');
+ await shot('day');
+ await p.keyboard.press('t');
+ await shot('night');
+ await p.keyboard.press('t');await p.keyboard.press('c');
+ await shot('planet');
+ await p.keyboard.press('n');
+ await shot('away');
+ assert.notEqual((await save()).active,code);
+ await p.click('#bMenu');await p.click('#worldTools summary');await p.selectOption('#visited',code);
+ await shot('return');
+ assert.equal((await save()).active,code);
+ assert.equal((await save()).player.first,code);
+ assert.deepEqual(errors,[]);
+ console.log('Day, night, travel and return passed');
+}finally{await browser.close()}

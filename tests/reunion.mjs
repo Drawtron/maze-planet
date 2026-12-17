@@ -1,0 +1,33 @@
+import {crossPass} from './discovery.mjs';
+import {chromium} from 'playwright-core';
+import {compile} from '../build.mjs';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({args:['--enable-gpu','--use-angle=d3d11']});
+try{
+ const p=await browser.newPage({viewport:{width:980,height:680}});
+ const html=await compile(true), errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ p.on('console',e=>{if(e.type()==='error')errors.push(e.text())});
+ await p.route('**/*',r=>r.fulfill({contentType:'text/html',body:html}));
+ await p.addInitScript(()=>{if(!localStorage['mazePlanet.progress'])localStorage['mazePlanet.progress']='existing save'});
+ await p.goto('http://localhost/?intro=1#MP1-FB46C2A7');
+ await p.waitForFunction(()=>window.__mazeBooted);
+ await crossPass(p);
+ await p.keyboard.down('w');
+ await p.waitForSelector('body.rescue');
+ await p.keyboard.up('w');
+ await p.click('#bMenu');
+ const before=await p.evaluate(()=>qa.dogCues.length);
+ await p.waitForTimeout(1000);
+ assert.equal(await p.evaluate(()=>qa.dogCues.length),before);
+ await p.click('#resume');
+ await p.waitForSelector('#bCam');
+ assert.deepEqual(await p.evaluate(()=>qa.dogCues),['tag','tag','far']);
+ await p.keyboard.press('Space');
+ await p.waitForFunction(()=>qa.dogCues.includes('near'),null,{timeout:45000});
+ await p.screenshot({path:'artifacts/reunion.png'});
+ assert.deepEqual(await p.evaluate(()=>qa.dogCues),['tag','tag','far','tag','near']);
+ assert.equal(await p.evaluate(()=>localStorage['mazePlanet.progress']),'existing save');
+ assert.deepEqual(errors,[]);
+ console.log('Pause, rescue, distant bark, collar and live reunion passed');
+}finally{await browser.close()}

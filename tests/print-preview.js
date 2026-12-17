@@ -1,0 +1,42 @@
+import * as T from 'three';
+import {initBasics} from '../src/basics.js';
+import {initFields} from '../src/fields.js';
+import {initPlanet} from '../src/planet.js';
+import {initTextures} from '../src/textures.js';
+import {initShaders} from '../src/shaders.js';
+import {initLandscape} from '../src/landscape.js';
+import {createTrail} from '../src/trail.js';
+import {initTracks} from '../src/tracks.js';
+import {streams} from '../src/seed.js';
+const scene=new T.Scene(),game={graphics:{scene},basics:{},fields:{},planet:{},shaders:{},textures:{},landscape:{},tracks:{},session:{},sound:{AudioEngine:{playTerrain(){}}},alien:{stance:()=>1}};
+const {planet,landscape,tracks,session}=game;
+for(const init of [initBasics,initFields,initPlanet,initTextures,initShaders,initLandscape,initTracks])init(game);
+const seed=0xfb46c2a7,stream=streams(seed);
+planet.genMaze(false,stream);
+const spawn=stream('spawn');
+do session.cur=Math.floor(spawn()*planet.cells.length);while(planet.blocked.has(session.cur));
+landscape.world.add(landscape.buildTerrain());landscape.setBloom(false);
+const trail=session.trail=createTrail(game);
+trail.place(seed,session.cur);
+session.to=planet.route(session.cur,planet.farthest(session.cur))[0];
+const pool=trail.sites.find(s=>s.a===session.cur && s.b===session.to);
+const sun=new T.DirectionalLight(0xfff8e4,2);
+sun.position.copy(pool.normal).addScaledVector(pool.x,1);scene.add(sun,new T.AmbientLight(0xfff7e9,1.28));
+const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(720,420);
+const camera=new T.OrthographicCamera(-.94,.94,.55,-.55,.01,20);
+camera.up.copy(pool.x);
+const centre=pool.pos.clone().addScaledVector(pool.z,-.39);
+camera.position.copy(centre).addScaledVector(pool.normal,3).addScaledVector(pool.x,-1.1);
+camera.lookAt(centre);
+for(let i=0;i<3;i++){
+ const pos=pool.pos.clone().addScaledVector(pool.z,-1.14+i*.33);
+ tracks.stampFootprint(pos,pos.clone().normalize(),pool.z,i%2?1:-1,i===0?'dust':'mud');
+}
+session.t=pool.t-.15/pool.length;
+trail.update(.01,true);
+window.shot=dt=>{
+  trail.update(dt,false);tracks.updateTracks(dt,false);
+  renderer.render(scene,camera);
+  return renderer.domElement.toDataURL();
+};
