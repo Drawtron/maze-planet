@@ -1,4 +1,1 @@
-export const BUILD = {
-  version: '9.0B.14',
-  note: '9.0B.14: Journey songs, first telescope visit and mix capture'
-};
+export const BUILD = {version:'Playhead 01', note:'Eight-beat instrument study'};

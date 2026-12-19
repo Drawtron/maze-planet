@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "npm run test:seeds && npm run build && node tests/benchmark.cjs",
+    "test": "node tests/playhead.mjs && node tests/playhead-smoke.mjs && npm run build",
     "test:seeds": "node tests/seeds.mjs"
   },
   "devDependencies": {

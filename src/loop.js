@@ -95,7 +95,7 @@ export function initLoop({ loop, sound, basics, planet, graphics, landscape, fau
         sound.AudioEngine.motion(moving);
         session.trail.update(dt,moving);
       }
-      session.memory.update(session.hasStaff, !session.chase, session.gameMode === 'bloom');
+
       landscape.updateRegionLabel(session.nrm);
 
       const volcProx = Math.max(0, 1 - session.nrm.angleTo(planet.volcDir) / 0.95);
@@ -103,9 +103,9 @@ export function initLoop({ loop, sound, basics, planet, graphics, landscape, fau
       session.crystal.update(dt,time);
       view.updateView(dt, moving, turnRate);
       daylight.updateLighting(dt, time, volcProx);
-      if (session.hasStaff) beacon.updateBeacon(dt, time);
+
       if (session.hasStaff) eruption.updateEruption(dt, time);
-      if (session.hasStaff) gems.updateGeodes(dt, time);
+  
       pursuit.updateArcade(dt, time);
       if (scoring.showResults) return;
       winds.updateWind(dt, time);
@@ -118,7 +118,7 @@ export function initLoop({ loop, sound, basics, planet, graphics, landscape, fau
       atmosphere.updateWeather(dt);
       if (session.hasStaff) atmosphere.updateSkyEvent(dt);
       const playing=session.hasStaff;
-      session.ledge.update(dt,moving);
+
       if (playing) graphics.renderer.render(graphics.scene, graphics.camera);
       updateDevHud(performance.now());
       if (showResults) controls.resultsPanel.showModal();

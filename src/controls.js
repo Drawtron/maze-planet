@@ -89,22 +89,8 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
   }
 
   function togglePause() {
-    if(session.inPass)session.ledge.tap(null);
-    if (resultsPanel.open || (!pausePanel.open && session.celebrate > 0)) return;
     keys.clear();
-    document.querySelectorAll('#pad .held').forEach(button => button.classList.remove('held'));
-    controls.controllerDirection = null;
-    waitForNeutral = controls.controllerIndex !== null;
-    if (pausePanel.open) pausePanel.close();
-    else {
-      syncControls();
-      syncBloomTier();
-      codeInput.value = session.code;
-      session.showSaves();
-      sound.AudioEngine.showLocation();
-      codeNote.textContent = loadHint;
-      pausePanel.showModal();
-    }
+    basics.$('tools').open = !basics.$('tools').open;
   }
 
   const codeInput = basics.$('planetCode'), codeNote = basics.$('seedNote');
@@ -243,6 +229,8 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
     if (pressed & (1 << 9)) { togglePause(); return; }
     if (changed) steer(direction, true);
     if (pressed & 1) beacon.triggerPing();
+    if (pressed & 2) basics.$('run').click();
+    if (pressed & 4) basics.$('rec').click();
     if (pressed & (1 << 3)) cycleCamera();
     if (!session.chase) {
       const zoom = (buttons >> 4 & 1) - (buttons >> 5 & 1);
@@ -286,20 +274,15 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
     setControllerInput(false);
     if (!window.__mazeBooted || resultsPanel.open) return;
     if (observatory.panel?.open) return;
-    if (e.code === 'Escape') {
-      e.preventDefault();
-      if (!e.repeat) togglePause();
-      return;
-    }
+    if (e.code === 'Escape') { basics.$('tools').open=false;return; }
+    if (e.target.matches?.('input,select')) return;
     if (pausePanel.open) return;
     if (KM[e.code]) { if (!e.repeat) steer(KM[e.code]); e.preventDefault(); }
     else if (e.repeat) return;
-    else if (e.code === 'Space') { if (session.gameMode === 'exploration') setAuto(!session.auto); e.preventDefault(); }
+    else if (e.code === 'Space') e.preventDefault();
     else if (e.code === 'KeyC') cycleCamera();
     else if (e.code === 'KeyP') beacon.triggerPing();
     else if (e.code === 'KeyT') basics.$('bTime').click();
-    else if (e.code === 'KeyM') basics.$('bSound').click();
-    else if (e.code === 'KeyN') session.newMaze(1, freshSeed());
   });
   addEventListener('keyup', e => { if (KM[e.code]) keys.delete(KM[e.code]); });
   addEventListener('blur', () => {

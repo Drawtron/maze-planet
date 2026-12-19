@@ -1,7 +1,5 @@
-import { initSaves } from './saves.js';
-import { attachProbe } from '../tests/probe.js';
 import { initBasics } from './basics.js';
-import { initSound } from './sound.js';
+import { initPerformance } from './performance.js';
 import { initFields } from './fields.js';
 import { initPlanet } from './planet.js';
 import { initGraphics } from './graphics.js';
@@ -64,7 +62,7 @@ const game = {
 };
 try {
   initBasics(game);
-  initSound(game);
+  const start = initPerformance(game);
   initFields(game);
   initPlanet(game);
   initGraphics(game);
@@ -92,10 +90,7 @@ try {
   initDaylight(game);
   initObservatory(game);
   initLoop(game);
-  initSaves(game).then(() => {
-    if (__BENCHMARK__) attachProbe(game);
-    game.loop.start();
-  }).catch(err => game.basics.showErr('Startup failed: ' + err.message));
+  start();
 } catch (err) {
   game.basics.showErr('Initialization error: ' + err.message);
 }

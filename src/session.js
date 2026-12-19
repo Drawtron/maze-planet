@@ -109,13 +109,13 @@ export function initSession(game) {
     scoring.geodePowerTimer = 0; scoring.invulnTimer = 0; scoring.hitShake = 0; scoring.lives = 3;
     beacon.flag.visible = true;
     newGoal();
-    gems.spawnGeodes(stream('geodes'));
+    gems.syncGeodeRewards();
     dust.spawnPellets();
     pursuit.spawnEnemies(stream('enemies'));
     hud.updateFlagsBadge();
     const p = planet.cells[session.cur].dir;
     stone.place(p, planet.heightAt(p,0));
-    session.temple.place(scoring.startCell);
+
     session.trail.place(seed,session.cur);
     sound.AudioEngine.tune(seed);
     if (record) {
@@ -140,7 +140,9 @@ export function initSession(game) {
     session.memory.mark(session.cur);
     session.crystal.sync();
     session.ledge.reset();
-    beacon.flag.visible=session.hasStaff;
+    beacon.flag.visible=false;
+    gems.group.visible=false;
+    session.stone.root.visible=false;
     game.observatory?.syncUnlock?.();
     session.checkpoint();
     if (session.hasStaff && session.world.toast) scoring.showToast(session.world.toast, 2400);

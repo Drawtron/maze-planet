@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Maze Planet</title>
+<title>Maze Planet · Playhead 01</title>
 <!-- licenses -->
 <style>
 <!-- styles -->
@@ -15,6 +15,38 @@
   <div><strong>Maze Planet</strong>
   <p id="launchMessage">This is a still preview. To play, download the HTML file and open it in Chrome, Edge or Safari with WebGL 2 enabled.</p></div>
 </section>
+<div id="deck">
+  <div class="identity"><span class="orb"></span><div><strong>Maze Planet</strong><small>PLAYHEAD &nbsp; 01</small></div></div>
+  <div class="soundset"><span id="keyInfo"></span>
+    <select id="patch" aria-label="Instrument">
+      <option value="terrain">Terrain ensemble</option><option value="glass">Glass FM</option>
+      <option value="wood">Wood FM</option><option value="tide">Tide</option>
+      <option value="basalt">Basalt FM</option><option value="staff">Staff</option>
+    </select>
+    <button id="switchView">Camera</button>
+    <details id="tools"><summary>Studio</summary><section>
+      <b>Performance</b>
+      <p>Move with WASD or arrows. Play the staff with 1–6. Press R, then walk or play to record eight beats. Retake replaces the loop.</p>
+      <p>Space plays or stops. M mutes the loop. X clears it. C changes camera. Drag to orbit and scroll to zoom.</p>
+      <button id="saveTake" disabled>Save take</button><button id="loadTake">Load take</button>
+      <input type="file" hidden id="takeFile" accept=".json">
+      <button id="saveMidi" disabled>Export MIDI</button><button id="midiOut">Find MIDI devices</button>
+      <p>Choose a connected synth in the voice list. MIDI sends notes on channel 1. WAV records internal sound only.</p>
+        <div class="instrumentRow">
+    <button id="captureMix">Record game audio · 30s</button>
+    <a id="mixFile" hidden download="Maze-Planet-Mix.wav" style="color:#7ef2ff">Save WAV</a>
+  </div>
+
+    </section></details>
+  </div>
+</div>
+<div id="console">
+  <div id="staffKeys" aria-label="Staff notes"><span>Staff</span><button aria-label="Staff note 1">1</button><button aria-label="Staff note 2">2</button><button aria-label="Staff note 3">3</button><button aria-label="Staff note 4">4</button><button aria-label="Staff note 5">5</button><button aria-label="Staff note 6">6</button></div>
+  <div id="strip"><div class="timeline"><span id="state">Ready</span><div id="beats"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span id="counter">0 / 8</span></div>
+    <div class="row"><button id="rec">Record</button><button id="run">Hear demo</button><button id="silence" disabled>Mute</button><button id="erase" disabled>Clear</button></div>
+    <div class="guide">WASD to walk &nbsp; · &nbsp; 1–6 to play &nbsp; · &nbsp; R to record</div>
+  </div>
+</div>
 <header>
   <section id="telemetry" class="panel">
     <h1><span class="orb" aria-hidden="true"></span><span id="planetTitle">Maze Planet</span></h1>
@@ -61,10 +93,6 @@
     <input type="range" id="musicLevel" min="0" max="100" step="1" value="65">
     <output id="musicValue" for="musicLevel">65%</output>
   </label>
-  <div class="instrumentRow">
-    <button id="captureMix">Record game audio · 30s</button>
-    <a id="mixFile" hidden download="Maze-Planet-Mix.wav" style="color:#7ef2ff">Save WAV</a>
-  </div>
   <details id="instruments">
     <summary>Play the Undersong · Effects</summary>
     <div class="instrumentRow">
