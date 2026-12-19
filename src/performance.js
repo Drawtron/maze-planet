@@ -1,3 +1,4 @@
+import {initMap} from './map.js';
 import example from './example.json' with {type:'json'};
 import {Transport,midi} from './score.js';
 import {planetMusic} from './music.js';
@@ -12,22 +13,43 @@ export function initPerformance(game){
   const seed=0xfb46c2a7, score=planetMusic(seed);
   const pos=()=>session.pos.clone().addScaledVector(session.nrm,0.115).toArray();
   const clock=new Transport(score.beat,(e,when,loop)=>rack.play(e,when,loop,score.beat));
-  let ctx, rack, master, draw, armed=false, cue, outputs, frozen=false;
+  let ctx, rack, master, draw=noop, armed=false, cue, outputs, frozen=false;
   const status=$('state'), keys=[...document.querySelectorAll('#staffKeys button')];
   const beats=[...document.querySelectorAll('#beats i')];
   const tip=msg=>scoring.showToast(msg,2500);
   $('keyInfo').textContent=score.key+' '+score.scale+'   /   '+score.bpm+' BPM';
   function init(){
+    try { if(navigator.audioSession && navigator.audioSession.type!=='playback')navigator.audioSession.type='playback' } catch {}
+
     if(!ctx){
       ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
       master=ctx.createDynamicsCompressor();
       master.threshold.value=-13;master.ratio.value=4;
       master.connect(ctx.destination);
+      if(ctx.createAnalyser){
+        const meter=ctx.createAnalyser();
+        meter.fftSize=2048;
+        master.connect(meter);
+        const wave=new Float32Array(meter.fftSize);
+        let peak=0;
+        setInterval(()=>{
+          meter.getFloatTimeDomainData(wave);
+          let level=0;
+          for(const v of wave)level=Math.max(level,Math.abs(v));
+          peak=Math.max(level,peak*.83);
+          $('level').value=peak;
+          $('outputState').textContent=ctx.state!=='running'?'Tap for sound':peak>.001?Math.round(20*Math.log10(peak))+' dBFS':'Audio ready';
+        },90);
+      }
       rack=voices(ctx,master);
       setInterval(()=>{if(!frozen)clock.tick(ctx.currentTime)},22);
     }
-    if(ctx.state==='suspended' && !frozen)ctx.resume().catch(()=>tip('Tap to enable audio'));
+    if((ctx.state==='suspended'||ctx.state==='interrupted') && !frozen)ctx.resume().catch(()=>tip('Tap to enable audio'));
   }
+  for(const event of ['touchend','pointerup','click'])addEventListener(event,()=>{
+    if(ctx && ctx.state!=='running')init();
+  },true);
+  $('testAudio').onclick=()=>strike(2);
   function hit(degree,voice,velocity,length){
     if(!ctx||frozen)return;
     const now=ctx.currentTime;
@@ -85,10 +107,10 @@ export function initPerformance(game){
       clock.notes=example.notes;clock.path=example.path;
       controls.setCamera(false,false);
       session.camDist=31;
-      clock.play(ctx.currentTime);
+      clock.play(ctx.currentTime);clock.tick(ctx.currentTime);
     }
     else if(clock.mode==='play')clock.mode='stop';
-    else clock.play(ctx.currentTime);
+    else clock.play(ctx.currentTime);clock.tick(ctx.currentTime);
   };
   $('silence').onclick=()=>{clock.muted=!clock.muted;if(clock.muted)quiet()};
   $('erase').onclick=()=>{quiet();clock.clear();armed=false};
@@ -139,7 +161,7 @@ export function initPerformance(game){
       const take=JSON.parse(await file.text());
       validate(take,seed,score.bpm);
       init();quiet();clock.clear();armed=false;
-      clock.notes=take.notes;clock.path=take.path;lastFrame='';clock.play(ctx.currentTime);
+      clock.notes=take.notes;clock.path=take.path;lastFrame='';clock.play(ctx.currentTime);clock.tick(ctx.currentTime);
       tip('Loop loaded');
     }catch{tip('Choose a Playhead 01 take for this planet')}
   };
@@ -162,7 +184,7 @@ export function initPerformance(game){
     return master;
   });
   Object.assign(sound,{AudioEngine:{
-    init, tune:noop, quiet:noop, motion:noop, terrain:noop, setSeeking:noop,
+    time:()=>ctx?.currentTime||0, init, tune:noop, quiet:noop, motion:noop, terrain:noop, setSeeking:noop,
     isEnabled:()=>true, playEruptionRumble:noop, playFrontResponse:noop,
     playTerrain(kind,d){hit(d,kind==='water'?'tide':'glass',90,0.88)},
     playFootstep(kind,right){
@@ -177,7 +199,8 @@ export function initPerformance(game){
     },
     updateAmbience:redraw
   }});
-  return ()=>{
+  return (map=false)=>{
+    if(map)return initMap(game,seed,clock,redraw);
     Object.assign(session,{hasStaff:true,seed,first:'',checkpoint:noop,savedPlanet:noop,showSaves:noop});
     controls.setCamera(false,true);
     game.beacon.triggerPing=()=>strike(2);

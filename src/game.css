@@ -301,3 +301,11 @@ header,#bar,#devHud,#hint,#awakeningTitle,body:not(.ready) #deck,body:not(.ready
 @media(max-width:410px){#console .row button{font-size:12px}}
 #deck .instrumentRow{align-items:center}
 #deck .instrumentRow a{text-align:center}
+
+#console #testAudio{display:flex;align-items:center;justify-content:center;gap:10px;background:#100f22eb;color:#a4f5df;padding:0 14px;min-height:32px;font-size:13px}
+#level{width:80px;height:12px}
+#outputState{font:11px monospace;min-width:74px}
+#console #run:not(:disabled){background:#85f0d1;color:#141730}
+@media(max-width:880px){#pad{bottom:238px}}
+@media(max-width:575px){#pad{bottom:214px}}
+@media(max-height:520px){#pad{bottom:12px}}

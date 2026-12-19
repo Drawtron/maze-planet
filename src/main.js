@@ -65,7 +65,10 @@ try {
   const start = initPerformance(game);
   initFields(game);
   initPlanet(game);
-  initGraphics(game);
+  let map=false;
+  try { initGraphics(game); } catch { map=true; }
+  if(map) start(true);
+  else {
   initTextures(game);
   initShaders(game);
   initLandscape(game);
@@ -91,6 +94,7 @@ try {
   initObservatory(game);
   initLoop(game);
   start();
+  }
 } catch (err) {
   game.basics.showErr('Initialization error: ' + err.message);
 }
