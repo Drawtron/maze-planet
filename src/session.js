@@ -60,6 +60,8 @@ export function initSession(game) {
     session.flags = 0;
     session.surveyed = false;
     session.surveyMotif = null;
+    session.journey = record?.journey?.slice() ?? [];
+    session.lastNote = record?.lastNote ?? null;
     session.surveyUnlockCount = 0;
     session.pupFound = false;
     clearTimeout(scoring.boardTimer);

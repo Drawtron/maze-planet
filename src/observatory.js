@@ -5,7 +5,7 @@ import { CURATED_WORLDS, WORLD_2_CODE, worldDef } from './worlds.js';
 // 9.0A / 9.0B Observatory: unlocked on first completed survey.
 // Displays a star chart of visited/surveyed worlds plus uncharted curated worlds,
 // shows Bloom mastery rings, replays saved planet motifs, and travels cleanly between worlds.
-export function initObservatory({ observatory, basics, session, sound, controls }) {
+export function initObservatory({ observatory, basics, session, sound, controls, scoring, planet, hud }) {
   const $ = basics.$;
   const dialog = $('observatory');
   const canvas = $('obsChart');
@@ -27,8 +27,15 @@ export function initObservatory({ observatory, basics, session, sound, controls 
     return !!session.surveyed || (typeof session.hasSurveyedAny === 'function' && session.hasSurveyedAny());
   }
 
+  function needsVisit() {
+    return !session.observatoryVisited && session.temple?.cell >= 0;
+  }
+
   function syncUnlock() {
     const openable = isUnlocked();
+    for (const button of [barBtn, pauseBtn]) {
+      if (button) button.textContent = needsVisit() ? 'Find stairs' : '★ Observatory';
+    }
     if (barBtn) {
       barBtn.hidden = !openable;
       const records = typeof session.allPlanets === 'function' ? session.allPlanets() : {};
@@ -226,9 +233,21 @@ export function initObservatory({ observatory, basics, session, sound, controls 
         : 'Travel to world';
   }
 
-  function open() {
+  function open(atTelescope = false) {
     if (!isUnlocked()) return;
     if (controls.pausePanel.open) controls.pausePanel.close();
+    if (needsVisit() && !atTelescope) {
+      const steps = planet.route(session.cur, session.temple.approachCell).length;
+      scoring.showToast(session.gameMode === 'bloom' ? 'Return to Exploration to climb the Observatory stairs'
+        : steps ? 'Stairs near the Resonance Stone · ' + steps + ' steps away' : 'Walk toward the stairs to ascend', 3200);
+      return;
+    }
+    if (atTelescope && !session.observatoryVisited) {
+      session.observatoryVisited = true;
+      session.checkpoint();
+      syncUnlock();
+      hud.updateFlagsBadge();
+    }
     buildNodes();
     drawChart();
     renderDetails();
@@ -236,6 +255,7 @@ export function initObservatory({ observatory, basics, session, sound, controls 
   }
 
   function close() {
+    sound.AudioEngine.stopPreview();
     if (dialog.open) dialog.close();
     session.temple?.leave?.();
   }
@@ -262,13 +282,10 @@ export function initObservatory({ observatory, basics, session, sound, controls 
     const node = nodes.find(n => n.code === selectedCode);
     if (!node) return;
     sound.AudioEngine.init();
-    const prevSeed = session.seed;
     const motif = Array.isArray(node.row.surveyMotif) && node.row.surveyMotif.length
       ? node.row.surveyMotif
       : planetMusic(node.seed).motif;
-    if (node.seed !== prevSeed) sound.AudioEngine.tune(node.seed);
-    sound.AudioEngine.playSurveyResolution(motif);
-    if (node.seed !== prevSeed) setTimeout(() => sound.AudioEngine.tune(prevSeed), 1800);
+    sound.AudioEngine.playSurveyResolution(motif, node.seed);
   });
 
   visitBtn?.addEventListener('click', () => {
@@ -280,6 +297,7 @@ export function initObservatory({ observatory, basics, session, sound, controls 
     }
   });
 
+  dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
   closeBtn?.addEventListener('click', close);
   barBtn?.addEventListener('click', () => { sound.AudioEngine.init(); open(); });
   pauseBtn?.addEventListener('click', () => { sound.AudioEngine.init(); open(); });

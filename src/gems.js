@@ -122,8 +122,15 @@ export function initGems({ gems, basics, sound, planet, graphics, textures, beac
         seepage.markCollected(gIdx);
         gems.geodesCollected++; syncGeodeRewards();
         beacon.pingCooldown = 0;
-        if (session.gameMode === "exploration") session.checkpoint();
-        session.geodeCelebrate = 0.9; sound.AudioEngine.playGeodeChime();
+        if (session.gameMode === 'exploration') {
+          if (!session.surveyed && session.journey.length < 3) {
+            session.journey.push(session.lastNote ?? [1, 3, 5][gIdx]);
+            session.lastNote = null;
+          }
+          session.checkpoint();
+        }
+        session.geodeCelebrate = 0.9; sound.AudioEngine.playGeodeChime(
+          session.gameMode === 'exploration' ? session.journey : undefined);
         beacon.burstBeaconSparks(gd.wrap.position, gd.dir, false);
         if (session.gameMode === 'bloom') {
           scoring.geodePowerTimer = scoring.POWER_SECONDS;

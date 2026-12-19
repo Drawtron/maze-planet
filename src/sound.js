@@ -1,3 +1,4 @@
+import { bindCapture } from './capture.js';
 import {strideClock} from './stride.js';
 import {localMix} from './acoustics.js';
 import {effects,profiles,names} from './effects.js';
@@ -9,7 +10,7 @@ import {planetMusic, nextPulse} from './music.js';
 export function initSound({ sound, basics }) {
   // ---------- procedural Web Audio soundscape ----------
   const AudioEngine = (() => {
-    let ctx = null, master = null, noiseBuf = null;
+    let ceiling, ctx = null, master = null, noiseBuf = null;
     let windGain = null, windFilter = null, volcGain = null;
     let stepChoirIn = null, stepWet = null, stepWetTarget = null, stepCount = 0;
     let enabled = true, started = false;
@@ -225,9 +226,9 @@ export function initSound({ sound, basics }) {
     const pitch = degree => score.hz(degree);
     const grid = time => nextPulse(time, origin, score.beat);
     // Keep the dry contact immediate. Only the answering voice waits for a pulse.
-    function ring(target, degree, time, level, length, pan=0, id='glass') {
+    function ring(target, degree, time, level, length, pan=0, id='glass', hz=score.hz) {
       if(id==='staff' && level>0)signals.add(time,degree,Math.min(0.76,length));
-      bank.play(id,target,pitch(degree),time,level,length,pan);
+      bank.play(id,target,hz(degree),time,level,length,pan);
     }
     let repeatTimer=null,nextPhrase=0;
     const repeat=basics.$('repeatFx');
@@ -336,6 +337,12 @@ export function initSound({ sound, basics }) {
       if (document.hidden && started) resetMusic();
     });
 
+    bindCapture(basics.$('captureMix'), basics.$('mixFile'), basics.$('pause'), () => {
+      if (!enabled) return null;
+      init();
+      return started ? ceiling : null;
+    });
+
     function init() {
       if (started) {
         if (ctx && ['suspended','interrupted'].includes(ctx.state)) ctx.resume().catch(()=>{});
@@ -349,7 +356,7 @@ export function initSound({ sound, basics }) {
         master = ctx.createGain();
         master.gain.value = enabled ? 0.85 : 0;
         // Leave quiet material linear. Only crowded peaks approach the soft ceiling.
-        const ceiling=ctx.createWaveShaper();
+        ceiling=ctx.createWaveShaper();
         ceiling.curve=Float32Array.from({length:4097},(_,i)=>{
           const v=i/2048-1, a=Math.abs(v);
           return a<0.64?v:Math.sign(v)*(0.64+0.32*Math.tanh((a-0.64)/0.32));
@@ -649,12 +656,13 @@ export function initSound({ sound, basics }) {
       }
     }
 
-    function playGeodeChime() {
+    function playGeodeChime(journey) {
       if (!enabled || !started) return;
       const now = ctx.currentTime;
       [5,8,9,10,13].forEach((d,i) => ring(stage(),d,now+i*score.beat/12,
         0.068,0.72+i*0.11,(i-2)*0.13,'glass'));
-      score.motif.forEach((d,i) => ring(stage(),d+5,now+score.beat*0.25+i*score.beat/6,
+      const echo = journey?.length ? journey : score.motif;
+      echo.forEach((d,i) => ring(stage(),d+5,now+score.beat*0.25+i*score.beat/6,
         0.036,score.beat*1.4,(i-1.5)*0.22,'staff'));
     }
 
@@ -678,21 +686,33 @@ export function initSound({ sound, basics }) {
       ring(stage(), d + 5, now + 0.14, 0.036 + near * 0.04, score.beat * 1.8, 0, 'glass');
     }
 
-    function surveyPhrase() {
-      // Deterministic musical fallback for silent or sparse play.
-      return score.motif.length >= 3 ? score.motif.slice(0, 4) : [0, 3, 5, 8];
+    function surveyPhrase(journey = []) {
+      // Older partial saves have no notes for geodes already collected.
+      return [score.motif[0], ...score.motif.slice(0, 3 - journey.length), ...journey, 0];
     }
 
-    function playSurveyResolution(phrase = surveyPhrase()) {
+    function playSurveyResolution(phrase = surveyPhrase(), seed) {
       if (!enabled || !started || !ctx || ctx.state !== 'running') return;
+      const tuning = seed === undefined ? score : planetMusic(seed);
+      // Pause silences the surface rack every frame. Keep chart playback on the audition bus.
+      let target;
+      if (seed === undefined) target = stage();
+      else {
+        stopPreview();
+        const chartFx = effects(ctx, tuning.beat, seed);
+        chartFx.configure(current());
+        preview = chartFx.create(bus);
+        audition.connect(preview.input);
+        target = audition;
+      }
       const now = ctx.currentTime;
       ambient?.hush();
       phrase.forEach((d, i) => {
-        const t0 = now + i * score.beat * 0.45;
-        ring(stage(), d + 5, t0, 0.088, score.beat * 2.6, (i - 1.5) * 0.2, i === phrase.length - 1 ? 'glass' : 'staff');
-        ring(stage(), d, t0 + score.beat * 0.2, 0.042, score.beat * 3.4, (1.5 - i) * 0.18, 'tide');
+        const t0 = now + i * tuning.beat * 0.45;
+        ring(target, d + 5, t0, 0.088, tuning.beat * 2.6, (i - (phrase.length - 1) / 2) * 0.2, i === phrase.length - 1 ? 'glass' : 'staff', tuning.hz);
+        ring(target, d, t0 + tuning.beat * 0.2, 0.042, tuning.beat * 3.4, ((phrase.length - 1) / 2 - i) * 0.18, 'tide', tuning.hz);
       });
-      ring(stage(), 5, now + phrase.length * score.beat * 0.45, 0.095, score.beat * 4.2, 0, 'glass');
+      ring(target, 5, now + phrase.length * tuning.beat * 0.45, 0.095, tuning.beat * 4.2, 0, 'glass', tuning.hz);
     }
 
     function playPellet(chain) {

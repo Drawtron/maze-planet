@@ -97,20 +97,20 @@ export function initSteering({ steering, basics, sound, planet, graphics, beacon
       const firstSurvey = gems.geodesCollected >= 3 && !session.surveyed;
       if (firstSurvey) {
         session.surveyed = true;
-        session.surveyMotif = sound.AudioEngine.surveyPhrase();
+        session.surveyMotif = sound.AudioEngine.surveyPhrase(session.journey);
         session.surveyUnlockCount = (session.surveyUnlockCount || 0) + 1;
         session.celebrate = 2.2;
         if (session.auto) controls.setAuto(false);
         sound.AudioEngine.playSurveyResolution(session.surveyMotif);
         beacon.burstBeaconSparks(beacon.flag.position, planet.cells[session.goal].dir, true);
-        scoring.showToast('Planet surveyed! ★ · Observatory unlocked', 2600);
+        scoring.showToast(session.observatoryVisited ? 'Planet surveyed · Song saved' : 'Song saved · Climb the Observatory stairs near the stone', 4000);
         observatory?.syncUnlock?.();
       } else if (session.surveyed) {
         session.celebrate = 1.5;
         if (session.auto) controls.setAuto(false);
         sound.AudioEngine.playBeaconChime(false);
         beacon.burstBeaconSparks(beacon.flag.position, planet.cells[session.goal].dir, false);
-        scoring.showToast('Survey complete · Open Observatory or The Bloom', 1800);
+        scoring.showToast(session.observatoryVisited ? 'Survey complete · Open Observatory or The Bloom' : 'Find the Observatory stairs near the stone', 1800);
       } else {
         session.celebrate = 1.5;
         sound.AudioEngine.playBeaconChime(false);

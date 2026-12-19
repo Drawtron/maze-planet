@@ -37,6 +37,13 @@ try {
   // Complete World 1 survey -> Observatory unlocks with uncharted Mist Veil (World 2)
   await p.evaluate(() => qa.reachFlag());
   await p.click('#bObs');
+  assert.equal(await p.isVisible('#observatory'), false, 'First visit requires the stairs');
+  await p.evaluate(() => {
+    const temple = qa.temple();
+    qa.poseAt(temple.approachCell, temple.cell);
+    temple.beginAscent();
+    qa.step(0.05, 122);
+  });
   await p.waitForSelector('#observatory[open]');
 
   const nodesBefore = await p.evaluate(() => qa.observatory().nodes);

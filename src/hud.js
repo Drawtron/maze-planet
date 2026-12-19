@@ -6,7 +6,8 @@ export function initHud({ hud, basics, gems, scoring, session }) {
   function updateFlagsBadge() {
     const el = basics.$('flagsBadge');
     if (session.surveyed) {
-      el.textContent = session.sunlit && !session.pupFound
+      el.textContent = !session.observatoryVisited ? '★ Surveyed · Climb the Observatory stairs'
+        : session.sunlit && !session.pupFound
         ? '★ Surveyed · Observatory ready'
         : '★ Surveyed · Observatory';
     } else {

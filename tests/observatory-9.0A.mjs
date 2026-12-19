@@ -38,6 +38,13 @@ try {
 
   // Open Observatory, verify code/status/motif bars, replay planet song, screenshot
   await p.click('#bObs');
+  assert.equal(await p.isVisible('#observatory'), false, 'First visit requires the stairs');
+  await p.evaluate(() => {
+    const temple = qa.temple();
+    qa.poseAt(temple.approachCell, temple.cell);
+    temple.beginAscent();
+    qa.step(0.05, 122);
+  });
   await p.waitForSelector('#observatory[open]');
   const obsCode = await p.textContent('#obsCode');
   const obsStatus = await p.textContent('#obsStatus');

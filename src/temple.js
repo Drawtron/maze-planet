@@ -329,7 +329,7 @@ export function createTemple({ basics, planet, landscape, graphics, session, gem
         peer += (tgtPeer - peer) * (1 - Math.exp(-dt * 7));
         if (ritualTime >= 5.95) {
           state = 'viewing';
-          observatory.open();
+          observatory.open(true);
         }
       }
       riderWorldPos.set(0, riderLocalY, riderLocalZ).applyQuaternion(root.quaternion).add(root.position);

@@ -322,6 +322,9 @@ export function createTrail({basics,planet,landscape,session,sound,alien}) {
         setPoolHit(s.index, clock, lateral/0.62, along/s.radius, direction*s.radius, foot);
         data.needsUpdate=impact.needsUpdate=true;
       }
+      if (session.gameMode === 'exploration' && !session.surveyed && session.journey.length < 3) {
+        session.lastNote = s.degree;
+      }
       sound.AudioEngine.playTerrain(s.kind,s.degree,session.gameMode==='bloom');
     }
     drops.count=0;

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 import { freshSeed, parseCode } from './seed.js';
 
-export function initControls({ controls, basics, sound, planet, graphics, beacon, scoring, dust, session }) {
+export function initControls({ controls, basics, sound, planet, graphics, beacon, scoring, dust, session, observatory }) {
   // ---------- input, drag-to-orbit & pinch-to-zoom ----------
   const keys = new Set();
   controls.previousCell = -1;
@@ -285,6 +285,7 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
     sound.AudioEngine.init();
     setControllerInput(false);
     if (!window.__mazeBooted || resultsPanel.open) return;
+    if (observatory.panel?.open) return;
     if (e.code === 'Escape') {
       e.preventDefault();
       if (!e.repeat) togglePause();

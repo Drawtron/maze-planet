@@ -38,6 +38,7 @@ export async function initSaves({session, basics, planet, gems, scoring, sound, 
     if (!natural(revision) || !validCode(active) || !planets?.[active] || Array.isArray(planets) ||
         (player?.fx !== undefined && !validFx(player.fx)) ||
         (player?.first !== undefined && !validCode(player.first)) ||
+        (player?.observatoryVisited !== undefined && typeof player.observatoryVisited !== 'boolean') ||
         (player?.staff !== undefined && typeof player.staff !== "boolean") ||
         (player?.music !== undefined && (!natural(player.music) || player.music > 100)) ||
         (player?.tierBests !== undefined && (typeof player.tierBests !== 'object' || player.tierBests === null || Array.isArray(player.tierBests) || !Object.entries(player.tierBests).every(([k, v]) => /^[1-5]$/.test(k) && natural(v)))) ||
@@ -49,6 +50,8 @@ export async function initSaves({session, basics, planet, gems, scoring, sound, 
           new Set(row.geodes).size !== row.geodes.length ||
           !row.geodes.every(i => natural(i) && i < 3) ||
           (row.visited !== undefined && (!Array.isArray(row.visited) || !row.visited.every(i => natural(i) && i < planet.cells.length))) ||
+          (row.journey !== undefined && (!Array.isArray(row.journey) || row.journey.length > row.geodes.length || !row.journey.every(n => natural(n) && n <= 10))) ||
+          (row.lastNote != null && (!natural(row.lastNote) || row.lastNote > 10)) ||
           (row.surveyed !== undefined && typeof row.surveyed !== 'boolean') ||
           (row.pupFound !== undefined && typeof row.pupFound !== 'boolean') ||
           (row.surveyMotif !== undefined && row.surveyMotif !== null && (!Array.isArray(row.surveyMotif) || row.surveyMotif.length < 3 || row.surveyMotif.length > 6 || !row.surveyMotif.every(n => Number.isSafeInteger(n))))) throw Error('Invalid planet record.');
@@ -132,14 +135,16 @@ export async function initSaves({session, basics, planet, gems, scoring, sound, 
         geodes:gems.geodes.flatMap((g,i) => g.collected ? [i] : []),
         visited:session.memory.exportList(),
         surveyed:!!session.surveyed,
+        journey:session.journey.slice(), lastNote:session.lastNote,
         surveyMotif:session.surveyMotif ?? null,
         pupFound:!!session.pupFound
       };
     }
-    data.player = {fx:sound.AudioEngine.settings(),first:session.first,staff:session.hasStaff,best:scoring.bestScore,tierBests:{...scoring.tierBests},sound:sound.AudioEngine.isEnabled(), music:sound.AudioEngine.volume(), night:daylight.nightSet};
+    data.player = {observatoryVisited:!!session.observatoryVisited,fx:sound.AudioEngine.settings(),first:session.first,staff:session.hasStaff,best:scoring.bestScore,tierBests:{...scoring.tierBests},sound:sound.AudioEngine.isEnabled(), music:sound.AudioEngine.volume(), night:daylight.nightSet};
     persist();
   }
   function applyPlayer() {
+    session.observatoryVisited=!!data.player.observatoryVisited;
     session.first=data.player.first ?? planetCode(session.seed);
     session.hasStaff=!!data.player.staff;
     scoring.bestScore = Math.max(scoring.bestScore,data.player.best);
