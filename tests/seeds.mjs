@@ -25,6 +25,7 @@ for(const seed of seeds) {
   const spawn=stream('spawn');
   let start;
   do start=Math.floor(spawn()*p.cells.length); while(p.blocked.has(start));
+  assert.equal(p.cells[p.farthest(start)].open.size,1);
   const trail=trailScore(p,seed,start);
   assert.deepEqual(trail,trailScore(p,seed,start));
   const [first,second]=p.route(start,p.farthest(start));

@@ -57,7 +57,7 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
   function syncControls() {
     const isArcade = session.gameMode === 'bloom';
     syncStone();
-    basics.$('bNew').textContent = 'New planet';
+    basics.$('bNew').textContent = 'New journey';
     basics.$('pad').classList.toggle('on', !session.auto && !usingController);
     basics.$('padStatus').textContent = controls.controllerIndex !== null ? 'Controller connected' :
       gamepadAvailable ? 'Press a button on a standard gamepad to connect' : 'Gamepad input unavailable in this browser';
@@ -74,8 +74,7 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
       ? 'Left stick or D-pad to steer. A to ping or select, Y to cycle cameras, Start to pause, B to go back. Use the bumpers to zoom in planet or arcade view.'
       : 'Arrows or WASD to steer. C for camera, P for ping, T for lighting, M for sound and Esc to pause. Left-drag to orbit from any angle, right-drag (or Shift+drag) to pan framing, scroll to zoom, double-click to recenter.' +
         (isArcade ? ' Tap before an intersection to queue a turn.' : ' Space toggles autopilot.');
-    if (isArcade) basics.$('guide').textContent += ' Wildlife glows red when a dangerous alien is nearby.';
-    basics.$('guide').textContent += isArcade ? ' Leave Bloom to return to the Resonance Stone.' : ' To stone recalls you. Try Autopilot from the stone to play the pools and golden crystals.';
+    if (!isArcade) basics.$('guide').textContent += ' Find three geodes and walk up the Observatory stairs.';
   }
 
   function setControllerInput(active) {
@@ -228,6 +227,11 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
       setControllerInput(true);
       sound.AudioEngine.init();
     }
+    if (observatory.panel?.open) {
+      if (pressed & 2) observatory.close();
+      else if (pressed & 1) basics.$('obsVisit').click();
+      return;
+    }
     const panel = resultsPanel.open ? resultsPanel : pausePanel.open ? pausePanel : null;
     if (panel) {
       if (pressed & 2) {
@@ -294,12 +298,12 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
     if (pausePanel.open) return;
     if (KM[e.code]) { if (!e.repeat) steer(KM[e.code]); e.preventDefault(); }
     else if (e.repeat) return;
-    else if (e.code === 'Space') { if (session.gameMode === 'exploration') setAuto(!session.auto); e.preventDefault(); }
+    else if (__BENCHMARK__ && e.code === 'Space') { if (session.gameMode === 'exploration') setAuto(!session.auto); e.preventDefault(); }
     else if (e.code === 'KeyC') cycleCamera();
     else if (e.code === 'KeyP') beacon.triggerPing();
     else if (e.code === 'KeyT') basics.$('bTime').click();
     else if (e.code === 'KeyM') basics.$('bSound').click();
-    else if (e.code === 'KeyN') session.newMaze(1, freshSeed());
+
   });
   addEventListener('keyup', e => { if (KM[e.code]) keys.delete(KM[e.code]); });
   addEventListener('blur', () => {
@@ -319,7 +323,7 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
   });
 
   function setAuto(v) {
-    if (v && !session.hasStaff) return;
+    if (v && (!__BENCHMARK__ || !session.hasStaff)) return;
     session.auto = v;
     basics.$('bAuto').setAttribute('aria-pressed', v);
     basics.$('bDrive').setAttribute('aria-pressed', !v);
@@ -353,7 +357,7 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
   basics.$('bPing').onclick = beacon.triggerPing;
   basics.$('bSound').onclick = () => { sound.AudioEngine.setEnabled(!sound.AudioEngine.isEnabled()); syncControls(); };
   basics.$('bMode').onclick = () => {
-    if (!session.hasStaff) return;
+    if (!session.hasStaff || session.temple.active) return;
     sound.AudioEngine.init();
     if (session.gameMode === 'bloom') session.switchMode(false);
     else if (session.cur !== scoring.startCell || session.to >= 0) {
@@ -364,7 +368,11 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
     } else session.switchMode(true, false, chosenBloomTier);
     syncStone();
   };
-  basics.$('bNew').onclick = () => { sound.AudioEngine.init(); togglePause(); chosenBloomTier = null; session.newMaze(1, freshSeed()); };
+  basics.$('bNew').onclick = () => {
+    if (!confirm('Start a fresh maze? You can return to this one through Saves.')) return;
+    sound.AudioEngine.init(); togglePause(); chosenBloomTier = null;
+    session.newMaze(1, observatory.freshWorld(), null);
+  };
   basics.$('retry').onclick = () => {
     basics.$('results').close();
     controls.controllerDirection = null;

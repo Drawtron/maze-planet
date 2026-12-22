@@ -127,6 +127,7 @@ export function initGems({ gems, basics, sound, planet, graphics, textures, beac
             session.journey.push(session.lastNote ?? [1, 3, 5][gIdx]);
             session.lastNote = null;
           }
+          hud.updateFlagsBadge();
           session.checkpoint();
         }
         session.geodeCelebrate = 0.9; sound.AudioEngine.playGeodeChime(
@@ -143,7 +144,7 @@ export function initGems({ gems, basics, sound, planet, graphics, textures, beac
           }
           scoring.showToast('Geode power! Eat the aliens!', 1200);
         } else if (session.celebrate <= 0) {
-          scoring.showToast(`Geode ${gems.geodesCollected}/3 · Staff charged!`, 1350);
+          scoring.showToast(gems.geodesCollected === 3 ? 'Three geodes · Follow the staff to the Observatory' : `Geode ${gems.geodesCollected}/3`, 2100);
         }
       }
     }

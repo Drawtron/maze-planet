@@ -46,6 +46,8 @@ export function initSession(game) {
   function newMaze(level = 1, seed = session.seed, record = session.savedPlanet(seed)) {
     if (session.gameMode === 'bloom') switchMode(false, true);
     session.seed = seed;
+    session.stage = record?.stage ?? level;
+    session.awakened = !!record?.awakened && record.geodes.length === 3;
     session.clears = 0;
     scoring.showResults = false;
     controls.setAuto(false);
@@ -133,15 +135,15 @@ export function initSession(game) {
       gems.syncGeodeRewards();
       gems.seepage.rebuild(gems.geodes, session.gameMode === 'exploration', session.world.rule);
       hud.updateFlagsBadge();
-      newGoal(record.goal);
+      // Legacy checkpoint goals moved every time a flag was reached. Keep this seed's exit.
     }
     session.memory.reset(record?.visited ?? [session.cur]);
-    returnToStone(record?.cell, false);
+    returnToStone(record?.cell === session.goal ? session.temple.approachCell : record?.cell, false);
     session.memory.mark(session.cur);
     session.crystal.sync();
     session.ledge.reset();
     beacon.flag.visible=session.hasStaff;
-    game.observatory?.syncUnlock?.();
+    hud.updateFlagsBadge();
     session.checkpoint();
     if (session.hasStaff && session.world.toast) scoring.showToast(session.world.toast, 2400);
   }
@@ -167,7 +169,7 @@ export function initSession(game) {
   }
 
   function switchMode(active, silent = false, tierOverride = null) {
-    if (active && !session.hasStaff) return;
+    if (session.temple.active || (active && !session.hasStaff)) return;
     if (active === (session.gameMode === 'bloom')) return;
     if (active) {
       if (scoring.boardTimer !== null) {
@@ -212,12 +214,9 @@ export function initSession(game) {
     scoring.showToast(active ? 'Collect ' + scoring.dustTarget() + ' dust · ' + pursuit.enemies.length + ' aliens' : 'Resonance Stone · Exploration', 1700);
   }
 
-  function newGoal(target = planet.farthest(session.cur)) {
+  function newGoal() {
     scoring.boardTimer = null;
-    if (session.temple?.cell >= 0 && target === session.temple.cell) {
-      target = session.temple.approachCell;
-    }
-    session.goal = target;
+    session.goal = planet.farthest(scoring.startCell);
     const p = planet.cells[session.goal].dir;
     beacon.flag.position.copy(p).multiplyScalar(planet.heightAt(p, 0));
     beacon.flag.quaternion.setFromUnitVectors(basics.up, p);

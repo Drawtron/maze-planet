@@ -248,3 +248,8 @@ body.seeking #modeHint,body.seeking #replayIntro{display:none!important}
 #terrainFx [data-field=mist]::-webkit-meter-optimum-value{background:#70e5ed}
 #terrainFx [data-field=heat]::-webkit-meter-optimum-value{background:#ffa56f}
 #terrainFx span{color:#c6bedb;font-variant-numeric:tabular-nums}
+
+body:not(.testing) :is(#bAuto,#bDrive,#bAutoBar,#devHud){display:none!important}
+body.ascent :is(header,#hint,#bar,#pad,#toast){visibility:hidden!important}
+#obsChart{cursor:default}
+#obsStatus{color:#ffe8bc;margin:2px 0 16px;font-size:16px}

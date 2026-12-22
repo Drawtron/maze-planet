@@ -5,15 +5,8 @@ export function initHud({ hud, basics, gems, scoring, session }) {
   }
   function updateFlagsBadge() {
     const el = basics.$('flagsBadge');
-    if (session.surveyed) {
-      el.textContent = !session.observatoryVisited ? '★ Surveyed · Climb the Observatory stairs'
-        : session.sunlit && !session.pupFound
-        ? '★ Surveyed · Observatory ready'
-        : '★ Surveyed · Observatory';
-    } else {
-      el.textContent = `Flags: ${session.flags}`;
-    }
-    el.classList.toggle('on', session.gameMode === 'exploration' && (session.flags > 0 || session.surveyed));
+    el.textContent = session.awakened ? 'Observatory awake' : 'Find the Observatory';
+    el.classList.toggle('on', session.gameMode === 'exploration' && gems.geodesCollected === 3);
   }
   function updateBloomBadges() {
     const isP = session.gameMode === 'bloom';

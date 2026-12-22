@@ -260,7 +260,7 @@ export function createCrystal({graphics,textures,planet,session,alien,basics,gem
       halo.scale.multiplyScalar(0.58);
       halo.material.opacity*=0.74;
     }
-    inlays.forEach((m,i)=>{m.visible=held && i<level;});
+    inlays.forEach((m,i)=>{m.visible=held && i<level && (session.gameMode==='bloom' || i>=session.temple.offered);});
     core.getWorldPosition(graphics.lamp.position);
     graphics.staffBounce.position.copy(graphics.lamp.position);
     const fogD=graphics.scene.fog ? graphics.scene.fog.density : 0;
@@ -277,5 +277,5 @@ export function createCrystal({graphics,textures,planet,session,alien,basics,gem
       beamMat.uniforms.uOpacity.value=beamOp;
     }
   }
-  return {staff,sync,collect,update};
+  return {staff,inlays,sync,collect,update};
 }

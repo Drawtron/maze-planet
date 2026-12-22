@@ -93,7 +93,12 @@ try {
   initObservatory(game);
   initLoop(game);
   initSaves(game).then(() => {
-    if (__BENCHMARK__) attachProbe(game);
+    if (__BENCHMARK__) {
+      document.body.classList.add('testing');
+      game.basics.$('instruments').hidden=false;
+      game.basics.$('captureMix').parentElement.hidden=false;
+      attachProbe(game);
+    }
     game.loop.start();
   }).catch(err => game.basics.showErr('Startup failed: ' + err.message));
 } catch (err) {

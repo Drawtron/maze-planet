@@ -686,6 +686,13 @@ export function initSound({ sound, basics }) {
       ring(stage(), d + 5, now + 0.14, 0.036 + near * 0.04, score.beat * 1.8, 0, 'glass');
     }
 
+    function seatGeode(degree, index) {
+      if (!enabled || !started || ctx.state !== 'running') return;
+      const t = ctx.currentTime, side = (index - 1) * 0.36;
+      ring(stage(), degree, t, 0.07, 0.26, side, 'wood');
+      ring(stage(), degree + 5, t + 0.08, 0.075, 2.05, side, 'glass');
+    }
+
     function surveyPhrase(journey = []) {
       // Older partial saves have no notes for geodes already collected.
       return [score.motif[0], ...score.motif.slice(0, 3 - journey.length), ...journey, 0];
@@ -791,7 +798,7 @@ export function initSound({ sound, basics }) {
     }
 
     const motion=moving=>ambient?.motion(moving);
-    return { audioTime: () => ctx ? ctx.currentTime : 0, motion, terrain, showLocation, stopPreview, configure, settings:()=>settings, brace, dogCue, setSeeking, call, awaken, glow, init, tune, perform, quiet, setVolume, volume:()=>volume, playStone, setEnabled, isEnabled: () => enabled, playFootstep, playTerrain, playSonarPing, playEruptionRumble, playBeaconChime, playGeodeChime, playPellet, playEatAlien, playLoseLife, playEnemyWake, playFrontResponse, playLocalResonance, surveyPhrase, playSurveyResolution, updateAmbience };
+    return { seatGeode, audioTime: () => ctx ? ctx.currentTime : 0, motion, terrain, showLocation, stopPreview, configure, settings:()=>settings, brace, dogCue, setSeeking, call, awaken, glow, init, tune, perform, quiet, setVolume, volume:()=>volume, playStone, setEnabled, isEnabled: () => enabled, playFootstep, playTerrain, playSonarPing, playEruptionRumble, playBeaconChime, playGeodeChime, playPellet, playEatAlien, playLoseLife, playEnemyWake, playFrontResponse, playLocalResonance, surveyPhrase, playSurveyResolution, updateAmbience };
   })();
 
   Object.assign(sound, { AudioEngine });

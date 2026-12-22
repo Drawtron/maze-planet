@@ -54,7 +54,7 @@ export function initSteering({ steering, basics, sound, planet, graphics, beacon
         return best;
       }
     }
-    return session.goal;
+    return session.temple.approachCell;
   }
   function pickNext() {
     if (!session.hasStaff) {
@@ -68,63 +68,27 @@ export function initSteering({ steering, basics, sound, planet, graphics, beacon
     if (session.gameMode === 'bloom') return pickArcadeExit();
     if (session.temple?.active) return;
     if (session.auto) {
+      if (session.cur === session.temple.approachCell && gems.geodesCollected === 3) {
+        session.temple.beginAscent();
+        return;
+      }
       if (!session.queue.length) session.queue = planet.route(session.cur, autoTarget());
       if (session.queue.length) { session.to = session.queue.shift(); session.t = 0; }
       return;
     }
     const n = planet.cells[session.cur].dir, d = inputDir(n); if (!d) return;
-    // Allow leaving the path at the foot of the Observatory stairs to solemnly ascend the off-path temple
-    if (session.temple && session.cur === session.temple.approachCell && session.temple.cell >= 0) {
-      if (d.dot(session.temple.faceDir) > 0.52) {
-        session.temple.beginAscent();
-        return;
-      }
-    }
     let best = -1, bd = 0.35;
     for (const k of planet.cells[session.cur].open) {
-      if (k === session.temple?.cell) continue;
+
       const dir = planet.cells[k].dir.clone().sub(n).projectOnPlane(n).normalize(), s = dir.dot(d);
       if (s > bd) { bd = s; best = k; }
     }
+    if (best >= 0 && best === session.temple.cell && session.gameMode === "exploration") return session.temple.beginAscent();
     if (best >= 0) { session.to = best; session.t = 0; }
   }
   function arrive() {
-    if (session.gameMode !== 'exploration') return;
-    if (!session.hasStaff) return;
+    if (session.gameMode !== 'exploration' || !session.hasStaff) return;
     session.memory.mark(session.cur);
-    if (session.cur === session.goal) {
-      session.flags++;
-      const firstSurvey = gems.geodesCollected >= 3 && !session.surveyed;
-      if (firstSurvey) {
-        session.surveyed = true;
-        session.surveyMotif = sound.AudioEngine.surveyPhrase(session.journey);
-        session.surveyUnlockCount = (session.surveyUnlockCount || 0) + 1;
-        session.celebrate = 2.2;
-        if (session.auto) controls.setAuto(false);
-        sound.AudioEngine.playSurveyResolution(session.surveyMotif);
-        beacon.burstBeaconSparks(beacon.flag.position, planet.cells[session.goal].dir, true);
-        scoring.showToast(session.observatoryVisited ? 'Planet surveyed · Song saved' : 'Song saved · Climb the Observatory stairs near the stone', 4000);
-        observatory?.syncUnlock?.();
-      } else if (session.surveyed) {
-        session.celebrate = 1.5;
-        if (session.auto) controls.setAuto(false);
-        sound.AudioEngine.playBeaconChime(false);
-        beacon.burstBeaconSparks(beacon.flag.position, planet.cells[session.goal].dir, false);
-        scoring.showToast(session.observatoryVisited ? 'Survey complete · Open Observatory or The Bloom' : 'Find the Observatory stairs near the stone', 1800);
-      } else {
-        session.celebrate = 1.5;
-        sound.AudioEngine.playBeaconChime(false);
-        beacon.burstBeaconSparks(beacon.flag.position, planet.cells[session.goal].dir, false);
-        const left = Math.max(0, 3 - gems.geodesCollected);
-        scoring.showToast(`Flag reached! · Find ${left} more ${left === 1 ? 'geode' : 'geodes'} to unlock Observatory`, 2200);
-      }
-      hud.updateFlagsBadge();
-      const next = planet.farthest(session.cur);
-      session.goal = next;
-      scoring.boardTimer = setTimeout(() => session.newGoal(next), 750);
-    } else if (!session.auto) {
-      session.queue = planet.route(session.cur, session.goal);
-    }
     session.checkpoint();
   }
 

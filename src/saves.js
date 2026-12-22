@@ -52,6 +52,8 @@ export async function initSaves({session, basics, planet, gems, scoring, sound, 
           (row.visited !== undefined && (!Array.isArray(row.visited) || !row.visited.every(i => natural(i) && i < planet.cells.length))) ||
           (row.journey !== undefined && (!Array.isArray(row.journey) || row.journey.length > row.geodes.length || !row.journey.every(n => natural(n) && n <= 10))) ||
           (row.lastNote != null && (!natural(row.lastNote) || row.lastNote > 10)) ||
+          (row.stage !== undefined && (!natural(row.stage) || row.stage < 1)) ||
+          (row.awakened !== undefined && (typeof row.awakened !== 'boolean' || (row.awakened && row.geodes.length !== 3))) ||
           (row.surveyed !== undefined && typeof row.surveyed !== 'boolean') ||
           (row.pupFound !== undefined && typeof row.pupFound !== 'boolean') ||
           (row.surveyMotif !== undefined && row.surveyMotif !== null && (!Array.isArray(row.surveyMotif) || row.surveyMotif.length < 3 || row.surveyMotif.length > 6 || !row.surveyMotif.every(n => Number.isSafeInteger(n))))) throw Error('Invalid planet record.');
@@ -134,6 +136,7 @@ export async function initSaves({session, basics, planet, gems, scoring, sound, 
         cell, goal:session.goal, flags:session.flags, clears:session.clears,
         geodes:gems.geodes.flatMap((g,i) => g.collected ? [i] : []),
         visited:session.memory.exportList(),
+        stage:session.stage, awakened:!!session.awakened,
         surveyed:!!session.surveyed,
         journey:session.journey.slice(), lastNote:session.lastNote,
         surveyMotif:session.surveyMotif ?? null,
@@ -165,7 +168,7 @@ export async function initSaves({session, basics, planet, gems, scoring, sound, 
     saved();
     list.replaceChildren();
     for (const [code,row] of Object.entries(data.planets).reverse()) {
-      list.add(new Option((row.surveyed ? '★ ' : '') + code + ' · ' + row.geodes.length + '/3 geodes · ' + row.flags + (row.flags === 1 ? ' flag' : ' flags'),code));
+      list.add(new Option((row.awakened ? '✦ ' : '') + code + ' · ' + row.geodes.length + '/3 geodes',code));
     }
     list.value = session.code;
   }

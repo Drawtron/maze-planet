@@ -31,6 +31,12 @@ export function initView({ view, basics, graphics, shaders, scoring, pursuit, se
       tmpLook.copy(anchor)
         .addScaledVector(session.nrm, 0.60 + pe * 0.14)
         .addScaledVector(f, 0.32 + pe * 0.34);
+      // Draw close beneath the cornice so the traveller and the three cups stay in frame.
+      if(cl<0.1 && session.temple.state==='ascending'){
+        const root=session.temple.root;
+        tmpWant.set(0.36,1.63,1.43).applyQuaternion(root.quaternion).add(root.position);
+        tmpLook.set(0,1.12,-0.05).applyQuaternion(root.quaternion).add(root.position);
+      }
       const tk = 1 - Math.exp(-dt * 4.5);
       session.look.lerp(tmpLook, tk);
       session.camPos.lerp(tmpWant, tk);

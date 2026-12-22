@@ -1,9 +1,7 @@
 import * as THREE from 'three';
 
-// Off-the-path Elevated Observatory Temple sitting on a raised stone mound beside the Resonance Stone
-// (similar to the volcano, off the maze corridor, except you leave the path to solemnly ascend its stairs).
-// Ascent -> Reverent Stillness -> Prayer-like Posture -> Ancient Telescope -> Planet Map -> Calm Descent.
-export function createTemple({ basics, planet, landscape, graphics, session, gems, sound, scoring, controls, observatory }) {
+// A terminal chamber reached by crossing the last edge of the maze on foot.
+export function createTemple({ basics, planet, landscape, graphics, session, gems, sound, scoring, controls, observatory, hud }) {
   const root = new THREE.Group();
   root.visible = false;
   landscape.world.add(root);
@@ -147,6 +145,61 @@ export function createTemple({ basics, planet, landscape, graphics, session, gem
   shaft.position.set(0, 1.05, -0.14);
   upper.add(shaft);
 
+  // The brass cups frame the telescope. Their stones use the staff's inlay colours.
+  const offerings = gems.geodeCoreMats.map((material,i) => {
+    const cup = new THREE.Group();
+    cup.position.set((i-1)*0.31,0,i===1 ? -0.18 : -0.055);
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.082,0.112,0.21,8),darkStoneMat);
+    plinth.position.y=0.11;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.079,0.012,6,24),brassMat);
+    rim.rotation.x=Math.PI/2;rim.position.y=0.225;
+    cup.add(plinth,rim);upper.add(cup);
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.078),material.clone());
+    gem.visible=false;
+    const light=new THREE.Mesh(new THREE.SphereGeometry(0.13,12,8),
+      new THREE.MeshBasicMaterial({color:material.color,transparent:true,opacity:0.13,
+        blending:THREE.AdditiveBlending,depthWrite:false}));
+    gem.add(light);upper.add(gem);
+    return {gem,from:basics.V(),goal:cup.position.clone().setY(0.28)};
+  });
+  let offered=0, landed=0;
+  function restoreOfferings(){
+    offered=landed=session.awakened?3:0;
+    for(const {gem,goal} of offerings){
+      gem.position.copy(goal);gem.visible=!!session.awakened;
+      gem.scale.set(1,1.3,1);
+    }
+  }
+  function offer(t){
+    offerings.forEach(({gem,from,goal},i)=>{
+      const phase=(t-4.05-i*1.02)/0.88;
+      if(phase<0||i<landed)return;
+      if(i===offered){
+        session.crystal.inlays[i].getWorldPosition(from);
+        upper.worldToLocal(from);
+        offered++;gem.visible=true;
+      }
+      const u=THREE.MathUtils.smoothstep(phase,0,1);
+      gem.position.lerpVectors(from,goal,u);
+      gem.position.y+=Math.sin(Math.PI*u)*0.32;
+      const size=0.22+0.78*THREE.MathUtils.smoothstep(phase,0,0.45);
+      gem.scale.set(size,size*1.3,size);
+      gem.rotation.y=u*Math.PI*2;
+      if(phase>=1){
+        landed++;
+        sound.AudioEngine.seatGeode(session.journey[i]??[1,3,5][i],i);
+      }
+    });
+    if(landed===3 && !session.awakened){
+      session.surveyMotif=sound.AudioEngine.surveyPhrase(session.journey);
+      session.awakened=session.surveyed=true;
+      session.surveyUnlockCount++;
+      session.checkpoint(approachCell);
+      hud.updateFlagsBadge();
+      sound.AudioEngine.playSurveyResolution(session.surveyMotif);
+    }
+  }
+
   // Sanctuary state
   let cell = -1;         // Off-path ridge cell where the temple mound stands
   let approachCell = -1; // Path cell at the foot of the stairs (usually Resonance Stone / startCell)
@@ -171,21 +224,10 @@ export function createTemple({ basics, planet, landscape, graphics, session, gem
     cell = -1;
     approachCell = startCell;
 
-    // Place the Observatory on the nearest DEAD-END cell (open.size === 1) not holding a geode or flag.
-    // Because a dead-end has solid walls on its back and both sides, it is physically impossible to walk
-    // into the Observatory through a wall; the single open corridor is always the front staircase approach.
-    const geodeCells = new Set((gems?.geodes || []).map(g => g.cell));
-    const { dist } = planet.bfs(startCell);
-    let bestCell = -1, bestDist = Infinity;
-    for (let k = 0; k < planet.cells.length; k++) {
-      if (k === startCell || k === session.goal || planet.blocked.has(k) || geodeCells.has(k)) continue;
-      if (planet.cells[k].open.size === 1 && dist[k] > 0 && dist[k] < bestDist) {
-        bestDist = dist[k];
-        bestCell = k;
-      }
-    }
-    if (bestCell < 0) { root.visible = false; return; }
-    cell = bestCell;
+    restoreOfferings();
+    cell=session.goal;
+    if (planet.cells[cell].open.size!==1 || gems.geodes.some(g=>g.cell===cell))
+      throw Error('An unobstructed Observatory terminus is required.');
     approachCell = [...planet.cells[cell].open][0];
 
     // Anchor the temple mound at the path-floor height of approachCell so the foot of the stairs
@@ -205,7 +247,14 @@ export function createTemple({ basics, planet, landscape, graphics, session, gem
   }
 
   function beginAscent() {
-    if (state !== 'idle' || cell < 0) return;
+    if (state !== 'idle' || cell < 0 || session.cur!==approachCell || !session.hasStaff ||
+        session.gameMode!=='exploration' || session.to>=0) return;
+    if(gems.geodesCollected!==3){
+      if(!hinted)scoring.showToast('Three geodes awaken the Observatory · '+gems.geodesCollected+'/3',2400);
+      hinted=true;
+      return;
+    }
+    document.body.classList.add('ascent');
     state = 'ascending';
     ritualTime = 0;
     lastStepIdx = -1;
@@ -219,10 +268,7 @@ export function createTemple({ basics, planet, landscape, graphics, session, gem
     session.to = -1;
     session.t = 0;
     sound.AudioEngine.playStone(false);
-    scoring.showToast(
-      observatory?.isUnlocked?.() ? 'Ascending the Observatory…' : 'Ascending to the silent Observatory…',
-      2200
-    );
+    session.revisit = session.awakened;
   }
 
   function beginDescent() {
@@ -234,7 +280,7 @@ export function createTemple({ basics, planet, landscape, graphics, session, gem
   }
 
   function leave() {
-    if (state === 'viewing' || state === 'lockedWait') {
+    if (state === 'viewing') {
       beginDescent();
     } else {
       state = 'idle';
@@ -244,6 +290,8 @@ export function createTemple({ basics, planet, landscape, graphics, session, gem
   }
 
   function cancelImmediate() {
+    document.body.classList.remove('ascent');
+    restoreOfferings();
     state = 'idle';
     ritualTime = 0;
     climb = reverence = prayer = peer = 0;
@@ -271,7 +319,9 @@ export function createTemple({ basics, planet, landscape, graphics, session, gem
       return;
     }
 
-    const unlocked = !!observatory?.isUnlocked?.();
+    const unlocked = session.awakened;
+    const spread=unlocked?1:landed/6;
+    domeL.position.x=-0.28*spread;domeR.position.x=0.28*spread;
     const pulse = unlocked ? (0.7 + 0.3 * Math.sin(time * 2.2)) : 0;
     lensMat.emissiveIntensity = unlocked ? 1.1 + 0.5 * pulse : 0.15;
     lanternMat.emissiveIntensity = unlocked ? 0.95 + 0.45 * pulse : 0.22;
@@ -281,9 +331,10 @@ export function createTemple({ basics, planet, landscape, graphics, session, gem
     // Gentle prompt when standing on the path right at the foot of the stairs
     const atFoot = session.cur === approachCell && session.to < 0;
     if (!atFoot) hinted = false;
-    else if (state === 'idle' && unlocked && !hinted && session.surveyed) {
+    else if (state === 'idle' && !hinted) {
       hinted = true;
-      scoring.showToast('Observatory stairs ahead · Walk toward the stairs to ascend', 2200);
+      scoring.showToast(gems.geodesCollected===3 ? 'Walk up the Observatory stairs' :
+        'Three geodes awaken the Observatory · '+gems.geodesCollected+'/3', 2600);
     }
 
     if (state === 'ascending') {
@@ -308,38 +359,21 @@ export function createTemple({ basics, planet, landscape, graphics, session, gem
           lastStepIdx = stepIdx;
           sound.AudioEngine.playFootstep('rock', stepIdx % 2 === 0);
         }
-      } else if (!unlocked) {
-        // Reached the top of the silent (locked) Observatory
-        riderLocalY = ELEV + 0.025;
-        riderLocalZ = 0.16;
-        climb = 0;
-        reverence = 1;
-        prayer = 0.25;
-        peer = 0;
-        state = 'lockedWait';
-        scoring.showToast('Ancient Observatory · Survey this planet (3/3 geodes + flag) to awaken', 2800);
       } else {
         riderLocalY = ELEV + 0.025;
         riderLocalZ = THREE.MathUtils.lerp(riderLocalZ, 0.16, 1 - Math.exp(-dt * 6));
         climb = Math.max(0, climb - dt * 5);
         reverence = 1;
-        const tgtPrayer = THREE.MathUtils.smoothstep(ritualTime, 3.35, 3.95) * (1 - THREE.MathUtils.smoothstep(ritualTime, 4.75, 5.3));
-        const tgtPeer = THREE.MathUtils.smoothstep(ritualTime, 4.85, 5.65);
-        prayer += (tgtPrayer - prayer) * (1 - Math.exp(-dt * 7));
-        peer += (tgtPeer - peer) * (1 - Math.exp(-dt * 7));
-        if (ritualTime >= 5.95) {
+        const release=session.revisit?4.35:7.45;
+        prayer=THREE.MathUtils.smoothstep(ritualTime,3.25,4.0)*
+          (1-THREE.MathUtils.smoothstep(ritualTime,release,release+0.6));
+        if(!session.revisit)offer(ritualTime);
+        peer=THREE.MathUtils.smoothstep(ritualTime,release+0.4,release+1.4);
+        if (ritualTime >= release+2.12 && session.awakened) {
           state = 'viewing';
-          observatory.open(true);
+          observatory.open();
         }
       }
-      riderWorldPos.set(0, riderLocalY, riderLocalZ).applyQuaternion(root.quaternion).add(root.position);
-    } else if (state === 'lockedWait') {
-      riderLocalY = ELEV + 0.025;
-      riderLocalZ = 0.16;
-      climb = 0;
-      reverence = 1;
-      // Any directional input gracefully descends back down the stairs to the path
-      if (controls.keys.size > 0 || controls.controllerDirection) beginDescent();
       riderWorldPos.set(0, riderLocalY, riderLocalZ).applyQuaternion(root.quaternion).add(root.position);
     } else if (state === 'viewing') {
       riderLocalY = ELEV + 0.025;
@@ -386,6 +420,8 @@ export function createTemple({ basics, planet, landscape, graphics, session, gem
     leave,
     cancelImmediate,
     positionRider,
+    get offered() {return offered;},
+    get landed() {return landed;},
     get cell() { return cell; },
     get approachCell() { return approachCell; },
     get active() { return state !== 'idle'; },
