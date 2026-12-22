@@ -69,7 +69,7 @@ export async function initSaves({session, basics, planet, gems, scoring, sound, 
     return data;
   }
 
-  session.previewIntro=new URLSearchParams(location.search).get('intro')==='1';
+  session.previewIntro=false;
   const {db, current, previous} = session.previewIntro ? {} : await openStore().catch(() => ({}));
   let mirror = null, local = true;
   try { if(!session.previewIntro) mirror = localStorage.getItem(KEY); } catch { local = false; }
@@ -92,7 +92,7 @@ export async function initSaves({session, basics, planet, gems, scoring, sound, 
     status.classList.toggle('warn', warn);
   }
   function saved() {
-    if (session.previewIntro) return report('Intro replay. Progress is temporary.');
+    if (session.previewIntro) return report('Ascent preview. Progress is temporary.');
     if (locked) return report('Existing save protected. Export this session before leaving.',true);
     if (!available) return report('Storage unavailable. Export before leaving.',true);
     const count = Object.keys(data.planets).length;
@@ -149,7 +149,7 @@ export async function initSaves({session, basics, planet, gems, scoring, sound, 
   function applyPlayer() {
     session.observatoryVisited=!!data.player.observatoryVisited;
     session.first=data.player.first ?? planetCode(session.seed);
-    session.hasStaff=!!data.player.staff;
+    session.hasStaff=true;
     scoring.bestScore = Math.max(scoring.bestScore,data.player.best);
     if (data.player.tierBests) {
       for (const [k, v] of Object.entries(data.player.tierBests)) {
@@ -197,11 +197,6 @@ export async function initSaves({session, basics, planet, gems, scoring, sound, 
   };
   const file = $('saveFile');
   $('importSave').onclick = () => file.click();
-  $('replayIntro').onclick = () => {
-    const u = new URL(location.href);
-    u.searchParams.set('intro', '1');
-    location.href = u.toString();
-  };
   file.onchange = async () => {
     const selected = file.files[0];
     file.value = '';

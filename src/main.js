@@ -99,6 +99,7 @@ try {
       game.basics.$('captureMix').parentElement.hidden=false;
       attachProbe(game);
     }
+    game.controls.setCamera(false,true);
     game.loop.start();
   }).catch(err => game.basics.showErr('Startup failed: ' + err.message));
 } catch (err) {

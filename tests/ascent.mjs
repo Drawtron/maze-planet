@@ -12,7 +12,7 @@ Object.assign(globalThis,{Option:item,window:globalThis,innerWidth:1360,innerHei
 import assert from 'node:assert/strict';
 const code='MP1-FB46C2A7';
 location.hash='#'+code;
-let mirror=JSON.stringify({version:1,revision:1,active:code,player:{staff:true,best:0,sound:true,night:false,first:code},planets:{[code]:{cell:348,goal:12,flags:5,clears:0,geodes:[]}}});globalThis.localStorage={getItem:()=>mirror,setItem:(key,value)=>{mirror=value}};
+let mirror=process.env.FRESH ? null : JSON.stringify({version:1,revision:1,active:code,player:{staff:false,best:0,sound:true,night:false,first:code},planets:{[code]:{cell:348,goal:12,flags:5,clears:0,geodes:[]}}});globalThis.localStorage={getItem:()=>mirror,setItem:(key,value)=>{mirror=value}};
 const r=await build({define:{__BENCHMARK__:'false'},entryPoints:['src/main.js'],write:false,bundle:true,platform:'node',format:'iife',plugins:[{name:'mock',setup(b){b.onLoad({filter:/src\/(graphics|main|loop)\.js$/},({path})=>{
 let s=fs.readFileSync(path,'utf8').replace(/new THREE.WebGLRenderer\(.*\);/,'({domElement:document.body,shadowMap:{},info:{render:{}},setPixelRatio(){},setSize(){},render(s,c){c.updateMatrixWorld();s.updateMatrixWorld()}});').replace(/const pmrem[\s\S]*?pmrem.dispose\(\);/,'') .replace('initSaves(game).then','globalThis.g=game;globalThis.boot=initSaves(game).then').replace(/.catch\(err => game.basics.showErr.*;/,';').replaceAll("catch (err) {","catch (err) {throw err;");
 return {contents:s,loader:'js'}
@@ -21,6 +21,12 @@ eval(r.outputFiles[0].text);
 await globalThis.boot;
 const {session:s,gems,loop,planet,scoring}=globalThis.g;
 const t=s.temple;
+assert.equal(s.hasStaff,true);
+assert.equal(s.inPass,false);
+assert.equal(s.ledge,undefined);
+assert.equal(s.crystal.staff.parent,g.alien.rider);
+assert.equal($all.replayIntro,undefined);
+if(process.env.FRESH) assert.equal(s.cur,scoring.startCell);
 assert.equal(s.goal,planet.farthest(scoring.startCell));
 assert.equal(t.cell,s.goal);
 assert.equal(planet.cells[t.cell].open.size,1);

@@ -88,7 +88,6 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
   }
 
   function togglePause() {
-    if(session.inPass)session.ledge.tap(null);
     if (resultsPanel.open || (!pausePanel.open && session.celebrate > 0)) return;
     keys.clear();
     document.querySelectorAll('#pad .held').forEach(button => button.classList.remove('held'));
@@ -270,7 +269,6 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
   }
   function steer(direction, fromController = false) {
     if (!fromController) keys.add(direction);
-    if(session.inPass)session.ledge.tap(direction);
     if (session.auto) setAuto(false);
     if (session.gameMode !== 'bloom') return;
     // Store the tap in the camera frame at press time, even if released before arrival.

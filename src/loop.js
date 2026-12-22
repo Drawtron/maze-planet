@@ -46,7 +46,7 @@ export function initLoop({ loop, sound, basics, planet, graphics, landscape, fau
       const speedMult = session.gameMode === 'exploration' ? 1 + gems.geodesCollected * 0.12 : (scoring.geodePowerTimer > 0 ? 1.12 : 1);
       const bounceMult = 1 + gems.geodesCollected * 0.16;
 
-      let moving = session.ledge.stepPath(dt);
+      let moving = false;
       if (session.to >= 0) {
         if (session.hasStaff && !session.auto) {
           const n = planet.cells[session.cur].dir;
@@ -117,9 +117,7 @@ export function initLoop({ loop, sound, basics, planet, graphics, landscape, fau
       if (session.hasStaff) fauna.updateWildlife(dt, time);
       atmosphere.updateWeather(dt);
       if (session.hasStaff) atmosphere.updateSkyEvent(dt);
-      const playing=session.hasStaff;
-      session.ledge.update(dt,moving);
-      if (playing) graphics.renderer.render(graphics.scene, graphics.camera);
+      graphics.renderer.render(graphics.scene, graphics.camera);
       updateDevHud(performance.now());
       if (showResults) controls.resultsPanel.showModal();
       if (!window.__mazeBooted) {

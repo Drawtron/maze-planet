@@ -1,4 +1,3 @@
-import {createLedge} from './ledge.js';
 import {createCrystal} from './crystal.js';
 import { createTrail } from './trail.js';
 import { createMemory } from './memory.js';
@@ -20,7 +19,8 @@ export function initSession(game) {
   session.trail = createTrail(game);
   session.memory = createMemory(game);
   session.crystal=createCrystal(game);
-  session.ledge=createLedge(game);
+  // Cliff and companion are shelved. Start at the maze entrance with the staff.
+  session.inPass=false;
   session.cur = 0;
   session.to = -1;
   session.t = 0;
@@ -141,7 +141,7 @@ export function initSession(game) {
     returnToStone(record?.cell === session.goal ? session.temple.approachCell : record?.cell, false);
     session.memory.mark(session.cur);
     session.crystal.sync();
-    session.ledge.reset();
+    session.reveal=0;
     beacon.flag.visible=session.hasStaff;
     hud.updateFlagsBadge();
     session.checkpoint();
