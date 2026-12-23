@@ -8,10 +8,15 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
   controls.previousCell = -1;
   controls.requested = null;
   controls.running = false;
-  let queuedButton = null, pendingWalk = null;
+  let queuedButton = null, pendingWalk = null, pendingCells = 0;
   function takeWalkTurn(normal) {
     const pending = pendingWalk; pendingWalk = null;
     return pending?.projectOnPlane(normal).normalize() || null;
+  }
+  // A queued turn that had no exit at this cell waits for the next junction, for two cells at most.
+  function keepWalkTurn(dir) {
+    if (pendingWalk || ++pendingCells > 2) { pendingCells = 0; return; }
+    pendingWalk = dir;
   }
   function clearTurn() {
     controls.requested = null;
@@ -293,8 +298,12 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
       // One deliberately queued direction, consumed at the next cell only.
       const b = graphics.camera.matrixWorld.elements;
       const vertical = direction === 'up' || direction === 'down';
-      pendingWalk = vertical ? basics.V(b[4]-b[8],b[5]-b[9],b[6]-b[10]) : basics.V(b[0],b[1],b[2]);
-      if (direction === 'left' || direction === 'down') pendingWalk.negate();
+      const wanted = vertical ? basics.V(b[4]-b[8],b[5]-b[9],b[6]-b[10]) : basics.V(b[0],b[1],b[2]);
+      if (direction === 'left' || direction === 'down') wanted.negate();
+      // A stick or a thumb slides back to forward after an early turn; keep the turn.
+      const ahead = session.to >= 0 && wanted.clone().projectOnPlane(session.nrm).normalize().dot(session.fwd) > 0.7;
+      if (pendingWalk && ahead) return;
+      pendingWalk = wanted; pendingCells = 0;
       return;
     }
     // Store the tap in the camera frame at press time, even if released before arrival.
@@ -534,5 +543,5 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
   cvs.addEventListener('pointerup', endPtr);
   cvs.addEventListener('pointercancel', endPtr);
 
-  Object.assign(controls, { keys, clearTurn, takeWalkTurn, pausePanel, resultsPanel, syncControls, pollGamepad, syncStone, setCamera, setAuto, resetSteering, activePtrs });
+  Object.assign(controls, { keys, clearTurn, takeWalkTurn, keepWalkTurn, pausePanel, resultsPanel, syncControls, pollGamepad, syncStone, setCamera, setAuto, resetSteering, activePtrs });
 }

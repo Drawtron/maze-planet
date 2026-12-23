@@ -80,14 +80,21 @@ export function initSteering({ steering, basics, sound, planet, graphics, beacon
     const n = planet.cells[session.cur].dir;
     const queued = controls.takeWalkTurn?.(n);
     const held = inputDir(n);
-    const d = queued && queued.lengthSq() > 1e-9 ? queued : held;
-    if (!d) return;
-    let best = -1, bd = 0.35;
-    for (const k of planet.cells[session.cur].open) {
-
-      const dir = planet.cells[k].dir.clone().sub(n).projectOnPlane(n).normalize(), s = dir.dot(d);
-      if (s > bd) { bd = s; best = k; }
+    function exitToward(d) {
+      let best = -1, bd = 0.35;
+      for (const k of planet.cells[session.cur].open) {
+        const dir = planet.cells[k].dir.clone().sub(n).projectOnPlane(n).normalize(), s = dir.dot(d);
+        if (s > bd) { bd = s; best = k; }
+      }
+      return best;
     }
+    let best = -1;
+    if (queued && queued.lengthSq() > 1e-9) {
+      best = exitToward(queued);
+      // No exit that way here: keep the turn for the next junction and follow the held direction.
+      if (best < 0 && held) controls.keepWalkTurn?.(queued);
+    }
+    if (best < 0 && held) best = exitToward(held);
     if (best >= 0 && best === session.temple.cell && session.gameMode === "exploration") return session.temple.beginAscent();
     if(best>=0){
       if(session.chase && exitDirection(session.cur,best).dot(session.fwd)<-0.7)
