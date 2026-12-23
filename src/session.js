@@ -63,6 +63,7 @@ export function initSession(game) {
     session.flags = 0;
     session.surveyed = false;
     session.surveyMotif = null;
+    session.geodeOrder=record?.geodes.slice() ?? [];
     session.journey = record?.journey?.slice() ?? [];
     session.lastNote = record?.lastNote ?? null;
     session.surveyUnlockCount = 0;
@@ -154,6 +155,7 @@ export function initSession(game) {
     controls.setAuto(false);
     controls.resetSteering();
     beacon.resetPing();
+    session.crystal.cancelPickup();
     session.temple?.cancelImmediate?.();
     controls.snapCamera = true;
     session.cur = cell;

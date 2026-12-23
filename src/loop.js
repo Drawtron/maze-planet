@@ -41,7 +41,7 @@ export function initLoop({ loop, sound, basics, planet, graphics, landscape, fau
       scoring.showResults = false;
       if (session.celebrate > 0) session.celebrate -= dt;
       if (session.geodeCelebrate > 0) session.geodeCelebrate -= dt;
-      if (!showResults && session.to < 0 && session.celebrate <= 0) steering.pickNext();
+      if (!controls.snapCamera && !showResults && session.to < 0 && session.celebrate <= 0) steering.pickNext();
 
       // Arcade geodes grant a sprint only during the power window.
       const speedMult = session.gameMode === 'exploration' ? 1 + gems.geodesCollected * 0.12 : (scoring.geodePowerTimer > 0 ? 1.12 : 1);

@@ -82,7 +82,9 @@ export function initBeacon({ beacon, basics, sound, planet, graphics, textures, 
       beacon.resonancePulse=answers[0]?.near ?? 0;
       if(g>=2) beacon.mistClear=1;
     }
-    // Keep the global sweep for Bloom and the final reveal only.
+    // In exploration the distant lens echoes the colour of the last cast.
+    flag.userData.pingBeam.material.color.setHex(exploring?0xffbd55:0x62f5ff);
+    flag.userData.pingBeamCore.material.color.setHex(exploring?0xfff2ba:0xff62d8);
     beacon.pingDuration=exploring ? 4 : 2.8+g;
     beacon.pingTimer=exploring && g<3 ? 0 : beacon.pingDuration;
     pingOriginDir.copy(session.nrm);
@@ -107,7 +109,7 @@ export function initBeacon({ beacon, basics, sound, planet, graphics, textures, 
       pingRing.position.copy(pingOriginDir).multiplyScalar(distC);
       pingRing.quaternion.setFromUnitVectors(basics.up, pingOriginDir);
       pingRing.scale.setScalar(rad);
-      pingRing.material.opacity = basics.reduce ? 0 : Math.sin(u * Math.PI) * 0.32;
+      pingRing.material.opacity = basics.reduce || session.gameMode==='exploration' ? 0 : Math.sin(u * Math.PI) * 0.32;
 
       const beamBoost = gems.geodesCollected >= 3 ? 1.35 : 1.0;
       const beamFade = Math.sin(u * Math.PI);

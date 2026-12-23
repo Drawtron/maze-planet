@@ -123,6 +123,8 @@ export function initGems({ gems, basics, sound, planet, graphics, textures, beac
         gems.geodesCollected++; syncGeodeRewards();
         beacon.resetPing();
         if (session.gameMode === 'exploration') {
+          session.geodeOrder.push(gIdx);
+          session.crystal.receive(gIdx,gd.wrap.position);
           if (!session.surveyed && session.journey.length < 3) {
             session.journey.push(session.lastNote ?? [1, 3, 5][gIdx]);
             session.lastNote = null;
@@ -132,8 +134,8 @@ export function initGems({ gems, basics, sound, planet, graphics, textures, beac
         }
         session.geodeCelebrate = 0.9; sound.AudioEngine.playGeodeChime(
           session.gameMode === 'exploration' ? session.journey : undefined);
-        beacon.burstBeaconSparks(gd.wrap.position, gd.dir, false);
         if (session.gameMode === 'bloom') {
+          beacon.burstBeaconSparks(gd.wrap.position, gd.dir, false);
           scoring.geodePowerTimer = scoring.POWER_SECONDS;
           scoring.powerChain = 0;
           scoring.addPoints(100);

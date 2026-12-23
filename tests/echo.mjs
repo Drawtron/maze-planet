@@ -3,7 +3,7 @@ import {initBasics} from '../src/basics.js';
 import {initPlanet} from '../src/planet.js';
 import {initFields} from '../src/fields.js';
 import {streams,nextSeed} from '../src/seed.js';
-import {branchReplies} from '../src/echo.js';
+import {echoRoute,branchReplies} from '../src/echo.js';
 import {wavePaths} from '../src/ripple.js';
 
 globalThis.matchMedia=()=>({matches:false});
@@ -34,7 +34,15 @@ for(let i=0;i<100;i++){
       const expected=n===3?[targets[0]]:targets.slice(n+1);
       const valid=[...p.cells[start].open].filter(nb=>expected.some(d=>d[nb]<d[start]));
       assert.deepEqual(answers.map(r=>r.next).sort(),valid.sort());
-      for(const a of answers)assert.equal(a.home,n===3);
+      for(const a of answers){
+        assert.equal(a.home,n===3);
+        const route=echoRoute(p,start,a.next);
+        assert(route.length<=4);
+        for(let j=1;j<route.length;j++){
+          assert(p.cells[route[j-1]].open.has(route[j]));
+          if(j>1)assert.equal(p.cells[route[j-1]].open.size,2);
+        }
+      }
     }
   }
 }

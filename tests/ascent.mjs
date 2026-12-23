@@ -52,7 +52,17 @@ if(process.env.RIPPLE){
   const wave=g.graphics.scene.children.find(v=>v.material?.uniforms?.distanceWalked);
   assert.ok(wave.visible);
   assert(wave.geometry.attributes.position.array.every(Number.isFinite));
-  loop.step(.05,17);
+  const echo=g.beacon.echo;
+  const origin=s.crystal.core.getWorldPosition(g.basics.V());
+  loop.step(.05);
+  const p=echo.mesh.geometry.attributes.position;
+  assert(echo.mesh.visible && echo.energy>0);
+  assert(g.basics.V().fromBufferAttribute(p,0).distanceTo(origin)<0.16);
+  loop.step(.05,16);
+  assert(echo.mesh.geometry.drawRange.count>20);
+  assert(echo.mesh.geometry.drawRange.count<=p.count);
+  assert(p.array.every(Number.isFinite));
+  assert(echo.mesh.geometry.attributes.ink.array.every(Number.isFinite));
   assert(g.beacon.echo.mesh.visible);
   $all.comparePing.onclick();
   assert.equal(bounce,0);
@@ -88,18 +98,29 @@ function ascend(){
   s.returnToStone(t.approachCell,false);
   s.fwd.copy(t.faceDir);
   s.camUp.copy(s.fwd);
+  loop.step(.05); // Render the new camera basis before sending camera-relative input.
   g.controls.keys.add('up');
   loop.step(.05);
   g.controls.keys.clear();
 }
 ascend();
 assert.equal(t.state,'idle');
-for(const gd of gems.geodes){
+for(const index of [2,0,1]){
+  const gd=gems.geodes[index];
   assert.notEqual(gd.cell,t.cell);
   s.returnToStone(gd.cell,false);
   loop.step(.05,2);
+  const slot=s.crystal.inlays[gems.geodesCollected-1];
+  assert.equal(slot.material,gems.geodeCoreMats[index]);
+  assert.equal(slot.visible,false);
+  loop.step(.05,14);
+  assert.equal(slot.visible,true);
 }
 assert.equal(gems.geodesCollected,3);
+assert.deepEqual(s.savedPlanet(seed).geodes,[2,0,1]);
+$all.bPing.onclick();
+loop.step(.05,10);
+assert(g.beacon.echo.home && g.beacon.echo.mesh.visible);
 ascend();
 assert.equal(t.state,'ascending');
 loop.step(.05,105);
@@ -126,5 +147,7 @@ assert.equal(gems.geodesCollected,0);
 assert.equal(g.observatory.isUnlocked(),false);
 s.newMaze(1,seed,JSON.parse(mirror).planets[code]);
 assert.equal(t.landed,3);
+assert.deepEqual(s.geodeOrder,[2,0,1]);
+assert.equal(s.crystal.inlays[0].material,gems.geodeCoreMats[2]);
 assert.equal(s.awakened,true);
 console.log('Passed: fixed exit, early arrival, interruption, three placements, stay, travel, reload');

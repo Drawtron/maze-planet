@@ -134,7 +134,7 @@ export async function initSaves({session, basics, planet, gems, scoring, sound, 
     if (session.gameMode === 'exploration') {
       data.planets[session.code] = {
         cell, goal:session.goal, flags:session.flags, clears:session.clears,
-        geodes:gems.geodes.flatMap((g,i) => g.collected ? [i] : []),
+        geodes:session.geodeOrder.slice(),
         visited:session.memory.exportList(),
         stage:session.stage, awakened:!!session.awakened,
         surveyed:!!session.surveyed,

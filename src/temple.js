@@ -163,9 +163,15 @@ export function createTemple({ basics, planet, landscape, graphics, session, gem
     return {gem,from:basics.V(),goal:cup.position.clone().setY(0.28)};
   });
   let offered=0, landed=0;
+  function matchStone(gem,i){
+    const mat=gems.geodeCoreMats[session.geodeOrder[i] ?? i];
+    gem.material.copy(mat);
+    gem.children[0].material.color.copy(mat.color);
+  }
   function restoreOfferings(){
     offered=landed=session.awakened?3:0;
-    for(const {gem,goal} of offerings){
+    for(const [i,{gem,goal}] of offerings.entries()){
+      if(session.awakened)matchStone(gem,i);
       gem.position.copy(goal);gem.visible=!!session.awakened;
       gem.scale.set(1,1.3,1);
     }
@@ -175,6 +181,7 @@ export function createTemple({ basics, planet, landscape, graphics, session, gem
       const phase=(t-4.05-i*1.02)/0.88;
       if(phase<0||i<landed)return;
       if(i===offered){
+        matchStone(gem,i);
         session.crystal.inlays[i].getWorldPosition(from);
         upper.worldToLocal(from);
         offered++;gem.visible=true;

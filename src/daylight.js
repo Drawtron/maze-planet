@@ -59,8 +59,9 @@ export function initDaylight({ planet, daylight, scoring, pursuit, basics, sound
     landscape.atmoMesh.material.uniforms.uColor.value.setHex(session.sunlit?0xffd458:0x7655cc).lerp(basics.cl.setHex(session.sunlit?0x6594bd:0x28b8e6), daylight.nightMix);
     graphics.hemi.intensity = THREE.MathUtils.lerp(1.35, session.hasStaff ? 0.42 : 1.22, daylight.nightMix);
     const gCue = sound.AudioEngine.glow();
-    const staffGlow = gCue ? Math.max(0, Math.min(1, gCue.attack * (1 - gCue.phase))) : 0;
-    const staffPitch = gCue ? THREE.MathUtils.clamp((gCue.degree - 5) / 5, 0, 1) : 0;
+    const cast=beacon.echo.energy;
+    const staffGlow = Math.max(cast,gCue ? Math.max(0, Math.min(1, gCue.attack * (1 - gCue.phase))) : 0);
+    const staffPitch = cast>0 ? (beacon.echo.home?1:0) : gCue ? THREE.MathUtils.clamp((gCue.degree - 5) / 5, 0, 1) : 0;
     const wallTight = 1 - lastCanyon * 0.34;
     const maxLamp = 4.6 + gems.geodesCollected * 0.45;
     const clearDist = session.hasStaff ? corridorClearance(session.nrm, session.fwd, maxLamp) : 0;
@@ -68,7 +69,7 @@ export function initDaylight({ planet, daylight, scoring, pursuit, basics, sound
     graphics.lamp.intensity = session.hasStaff ? (daylight.nightMix * (10 + gems.geodesCollected * 2.5) + staffGlow * 12) : 0;
     graphics.lamp.angle = 0.40 + gems.geodesCollected * 0.04;
     graphics.lamp.distance = Math.min(clearDist + 0.55, maxLamp);
-    graphics.lamp.color.setHex(0xd8f8ff).lerp(basics.cl.setHex(0x62f5ff), staffGlow);
+    graphics.lamp.color.setHex(0xd8f8ff).lerp(basics.cl.setHex(cast>0 && beacon.echo.home?0xffce68:0x62f5ff), staffGlow);
     graphics.lamp.target.position.copy(session.pos).addScaledVector(session.fwd, Math.max(0.8, Math.min(clearDist, 2.8)));
     if (graphics.staffBounce) {
       graphics.staffBounce.intensity = session.hasStaff

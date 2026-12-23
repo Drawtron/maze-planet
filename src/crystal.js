@@ -52,6 +52,43 @@ export function createCrystal({graphics,textures,planet,session,alien,basics,gem
   }
   for(const y of [-0.075,0.075]) mesh(new T.CylinderGeometry(0.021,0.021,0.018,10),brass,y);
   const inlays=gems.geodeCoreMats.map((mat,i)=>mesh(new T.OctahedronGeometry(0.032),mat,0.16+i*0.068));
+  // One stone travels from its shell to the staff. The saved pickup is
+  // committed immediately, even if the player leaves before it settles.
+  const shard=new T.Mesh(new T.OctahedronGeometry(1),gems.geodeCoreMats[0]);
+  shard.visible=false;
+  graphics.scene.add(shard);
+  const startPoint=basics.V(),socket=basics.V(),arch=basics.V();
+  let receiving=-1,pickupAge=0;
+  function cancelPickup(){
+    shard.visible=false;
+    receiving=-1;
+  }
+  function receive(index,position){
+    cancelPickup();
+    const slot=session.geodeOrder.length-1;
+    inlays[slot].material=gems.geodeCoreMats[index];
+    if(basics.reduce){inlays[slot].visible=true;return;}
+    receiving=slot;
+    pickupAge=0;
+    startPoint.copy(position);
+    arch.copy(session.nrm);
+    shard.material=inlays[slot].material;
+    shard.position.copy(position);
+    shard.scale.set(0.15,0.19,0.15);
+    shard.visible=true;
+  }
+  function settle(dt){
+    if(receiving<0)return;
+    pickupAge+=dt;
+    const t=Math.min(1,pickupAge/0.64),u=T.MathUtils.smoothstep(t,0,1);
+    inlays[receiving].getWorldPosition(socket);
+    shard.position.lerpVectors(startPoint,socket,u).addScaledVector(arch,Math.sin(Math.PI*u)*0.62);
+    const scale=T.MathUtils.lerp(0.15,0.032*travellerScale,u);
+    shard.scale.set(scale,scale*1.23,scale);
+    shard.quaternion.setFromUnitVectors(basics.up,arch);
+    shard.rotateY(u*Math.PI*2);
+    if(t===1)cancelPickup();
+  }
   const core=mesh(new T.OctahedronGeometry(1),new T.MeshStandardMaterial({
     color:0xbbffff,emissive:0x2fffe9,flatShading:true,roughness:0.18}),0.7);
   core.name='crystal';
@@ -139,6 +176,7 @@ export function createCrystal({graphics,textures,planet,session,alien,basics,gem
 
   function sync() {
     const held=session.hasStaff;
+    inlays.forEach((m,i)=>{m.material=gems.geodeCoreMats[session.geodeOrder[i] ?? i];});
     session.discovering=false;
     session.staffNear=0;
     session.staffLookX=0;
@@ -239,20 +277,28 @@ export function createCrystal({graphics,textures,planet,session,alien,basics,gem
     const cue=sound.AudioEngine.glow();
     const pitch=cue?T.MathUtils.clamp((cue.degree-5)/5,0,1):0;
     const pulse=cue?cue.attack*(1-cue.phase)**2:0;
-    const flare=Math.max(held?1-elapsed/1.7:0,pulse*(basics.reduce?0.24:held?1:0.16));
-    core.material.emissive.copy(mint).lerp(gold,pitch*pulse);
-    ripple.visible=held && !!cue && !basics.reduce;
+    const cast=beacon.echo.energy;
+    const tint=cast>0 ? (beacon.echo.home?1:0) : pitch;
+    const flare=Math.max(cast,held?1-elapsed/1.7:0,pulse*(basics.reduce?0.24:held?1:0.16));
+    core.material.emissive.copy(mint).lerp(gold,tint*Math.max(cast,pulse));
+    ripple.visible=held && (cast>0.04 || !!cue) && !basics.reduce;
     if(ripple.visible){
       ripple.position.copy(core.position);
-      ripple.material.color.copy(mint).lerp(gold,pitch);
-      ripple.material.opacity=cue.attack*(1-cue.phase)*0.94;
-      // Keep the ring readable in planet view without covering the chase camera.
-      ripple.scale.setScalar(0.042+(0.105+pitch*0.084)*(1-(1-cue.phase)**3));
+      ripple.material.color.copy(mint).lerp(gold,tint);
+      if(cast>0.04){
+        ripple.material.opacity=Math.min(0.87,cast*1.22);
+        ripple.scale.setScalar(0.026+0.15*(1-cast));
+      } else {
+        ripple.material.opacity=cue.attack*(1-cue.phase)*0.94;
+        // Keep the ring readable in planet view without covering the chase camera.
+        ripple.scale.setScalar(0.042+(0.105+pitch*0.084)*(1-(1-cue.phase)**3));
+      }
     }
     core.position.y=0.7+beat*0.036;
     core.rotation.y=time*0.83;
     core.scale.set(0.097,0.19,0.095).multiplyScalar(1+level*0.062+beat*0.06);
     core.material.emissiveIntensity=0.38+beat*0.48+flare*2+(elapsed>90&&!held?0.8:0);
+    halo.material.color.setRGB(1,1,1).lerp(gold,cast*tint);
     halo.position.copy(core.position);
     halo.scale.setScalar((held?0.55:1.45+(elapsed>90?0.6:0))+beat*0.4+flare*1.4);
     halo.material.opacity=0.48+beat*0.34;
@@ -260,7 +306,8 @@ export function createCrystal({graphics,textures,planet,session,alien,basics,gem
       halo.scale.multiplyScalar(0.58);
       halo.material.opacity*=0.74;
     }
-    inlays.forEach((m,i)=>{m.visible=held && i<level && (session.gameMode==='bloom' || i>=session.temple.offered);});
+    settle(dt);
+    inlays.forEach((m,i)=>{m.visible=held && i!==receiving && i<level && (session.gameMode==='bloom' || i>=session.temple.offered);});
     core.getWorldPosition(graphics.lamp.position);
     graphics.staffBounce.position.copy(graphics.lamp.position);
     const fogD=graphics.scene.fog ? graphics.scene.fog.density : 0;
@@ -273,9 +320,9 @@ export function createCrystal({graphics,textures,planet,session,alien,basics,gem
       beamMesh.lookAt(graphics.lamp.target.position);
       const lenScale=Math.max(0.16,Math.min(1,(daylight?.wallClearance??3.2)/4.8));
       beamMesh.scale.set(0.68,0.68,lenScale);
-      beamMat.uniforms.uColor.value.copy(mint).lerp(gold,pitch*pulse);
+      beamMat.uniforms.uColor.value.copy(mint).lerp(gold,tint*Math.max(cast,pulse));
       beamMat.uniforms.uOpacity.value=beamOp;
     }
   }
-  return {staff,inlays,sync,collect,update};
+  return {staff,core,inlays,receive,cancelPickup,sync,collect,update};
 }
