@@ -253,3 +253,13 @@ body:not(.testing) :is(#bAuto,#bDrive,#bAutoBar,#devHud){display:none!important}
 body.ascent :is(header,#hint,#bar,#pad,#toast){visibility:hidden!important}
 #obsChart{cursor:default}
 #obsStatus{color:#ffe8bc;margin:2px 0 16px;font-size:16px}
+
+#bar button[hidden]{display:none!important}
+#bPing{border-color:#7be6d1a8;color:#baffef}
+#pad{touch-action:none;-webkit-touch-callout:none}
+@media(max-height:480px){
+  #observatory{padding:12px 18px}
+  #observatory h2{font-size:20px;margin:0}
+  #obsChart{height:min(39dvh,160px);object-fit:contain;margin:4px auto}
+  #obsStatus{margin:0 0 8px}
+}

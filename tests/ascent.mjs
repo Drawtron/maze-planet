@@ -10,6 +10,13 @@ for(const m of html.matchAll(/id="(.*?)"/g))$all[m[1]]=item();
 
 Object.assign(globalThis,{Option:item,window:globalThis,innerWidth:1360,innerHeight:768,devicePixelRatio:1,history:{replaceState(){}},document:{body:item(),documentElement:item(),addEventListener(){},getElementById:id=>$all[id],createElement:item,querySelectorAll:()=>[],querySelector:()=>item()},matchMedia:()=>({matches:false}),location:{hash:'',search:''},requestAnimationFrame(){},addEventListener:(key,f)=>(listeners[key]??=[]).push(f),setInterval(f,t){},setTimeout(){}});
 import assert from 'node:assert/strict';
+const pads=['up','down','left','right'].map(d=>({
+  ...item(),dataset:{d},setPointerCapture(){},
+  addEventListener(type,handler){this[type]=handler;}
+}));
+document.querySelectorAll=selector=>selector==='#pad button'?pads:[];
+$all.pad.getBoundingClientRect=()=>({left:0,top:0,width:160,height:160});
+location.pathname=process.env.RIPPLE?'/ripple/':'/';
 const code='MP1-FB46C2A7';
 location.hash='#'+code;
 let mirror=process.env.FRESH ? null : JSON.stringify({version:1,revision:1,active:code,player:{staff:false,best:0,sound:true,night:false,first:code},planets:{[code]:{cell:348,goal:12,flags:5,clears:0,geodes:[]}}});globalThis.localStorage={getItem:()=>mirror,setItem:(key,value)=>{mirror=value}};
@@ -31,6 +38,50 @@ assert.equal(s.goal,planet.farthest(scoring.startCell));
 assert.equal(t.cell,s.goal);
 assert.equal(planet.cells[t.cell].open.size,1);
 assert.equal(gems.geodes.length,3);
+if(process.env.RIPPLE){
+  assert.equal(s.code,'MP1-B59505A1');
+  assert.equal(s.cur,171);
+  const historyBefore=mirror;
+  let replies,bounce;
+  g.sound.AudioEngine.playSonarPing=(notes,wall)=>{replies=notes;bounce=wall;};
+  loop.step(.05,14);
+  $all.bPing.onclick();
+  assert.equal(replies.length,2);
+  assert.ok(bounce>0 && bounce<1);
+  assert.ok(replies[0].pan*replies[1].pan<0);
+  const wave=g.graphics.scene.children.find(v=>v.material?.uniforms?.distanceWalked);
+  assert.ok(wave.visible);
+  assert(wave.geometry.attributes.position.array.every(Number.isFinite));
+  loop.step(.05,17);
+  assert(g.beacon.echo.mesh.visible);
+  $all.comparePing.onclick();
+  assert.equal(bounce,0);
+  assert.equal(wave.visible,false);
+  $all.comparePing.onclick();
+  assert(wave.visible);
+  loop.step(.05,50);
+  assert(!wave.visible && !g.beacon.echo.mesh.visible);
+  const event={pointerId:42,preventDefault(){}};
+  pads[0].pointerdown(event);
+  pads[0].pointermove({...event,clientX:12,clientY:80});
+  assert.deepEqual([...g.controls.keys],['left']);
+  pads[0].pointercancel(event);
+  assert.equal(g.controls.keys.size,0);
+  pads[0].pointerdown(event);
+  loop.step(.05,28);
+  pads[0].pointerup(event);
+  assert.equal(s.cur,179);
+  pads[1].pointerdown(event);
+  loop.step(.05,35);
+  pads[1].pointerup(event);
+  assert.equal(s.cur,171);
+  assert.equal(s.to,-1);
+  assert(s.fwd.dot(toward(171,179))<-.95);
+  function toward(a,b){return planet.cells[b].dir.clone().projectOnPlane(planet.cells[a].dir).normalize();}
+  assert.equal(mirror,historyBefore);
+  console.log('Trial passed: stereo forks, reflection, A/B, slide, cancel, return and save isolation');
+  process.exit(0);
+}
 const seed=s.seed, steps=[];
 g.sound.AudioEngine.seatGeode=(degree,i)=>steps.push(i);
 function ascend(){

@@ -52,6 +52,7 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
     if (lastLabel === label) return;
     lastLabel = label;
     basics.$('bMode').textContent = basics.$('pauseMode').textContent = label;
+    basics.$('bMode').hidden=session.rippleTrial;
   }
 
   function syncControls() {
@@ -69,12 +70,15 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
     const movement = isArcade ? 'Tap to steer · Turn early to queue' : 'Hold to walk';
     basics.$('hint').textContent = usingController
       ? 'Stick / D-pad · A Ping · Y Camera · Start Pause'
-      : movement + ' · Arrows / WASD · C Camera · Esc Pause';
+      : movement + ' · Arrows / WASD · P Ping · C Camera · Esc Pause';
     basics.$('guide').textContent = controls.controllerIndex !== null
       ? 'Left stick or D-pad to steer. A to ping or select, Y to cycle cameras, Start to pause, B to go back. Use the bumpers to zoom in planet or arcade view.'
       : 'Arrows or WASD to steer. C for camera, P for ping, T for lighting, M for sound and Esc to pause. Left-drag to orbit from any angle, right-drag (or Shift+drag) to pan framing, scroll to zoom, double-click to recenter.' +
-        (isArcade ? ' Tap before an intersection to queue a turn.' : ' Space toggles autopilot.');
-    if (!isArcade) basics.$('guide').textContent += ' Find three geodes and walk up the Observatory stairs.';
+        (isArcade ? ' Tap before an intersection to queue a turn.' : '');
+    if(!isArcade){
+      if(basics.isMobile && !usingController) basics.$('guide').textContent='Hold an arrow to walk. Slide between arrows to turn. Drag the scene to look around.';
+      basics.$('guide').textContent += ' Gather three geodes. Ping at a fork. Turquoise sparks lead toward geodes, gold leads to the Observatory.';
+    }
   }
 
   function setControllerInput(active) {
@@ -89,6 +93,7 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
 
   function togglePause() {
     if (resultsPanel.open || (!pausePanel.open && session.celebrate > 0)) return;
+    releasePad();
     keys.clear();
     document.querySelectorAll('#pad .held').forEach(button => button.classList.remove('held'));
     controls.controllerDirection = null;
@@ -260,14 +265,18 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
     for (const mote of dust.dustTrail) mote.visible = false;
     scoring.pursuitTime = 0;
     scoring.trail.length = 0;
+    releasePad();
     keys.clear();
+    controls.backStep=-1;
     controls.previousCell = -1;
     clearTurn();
     controls.running = false;
     controls.snapCamera = session.gameMode === 'bloom';
     document.querySelectorAll('#pad .held').forEach(button => button.classList.remove('held'));
   }
+  controls.press=0;
   function steer(direction, fromController = false) {
+    controls.press++;
     if (!fromController) keys.add(direction);
     if (session.auto) setAuto(false);
     if (session.gameMode !== 'bloom') return;
@@ -305,6 +314,7 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
   });
   addEventListener('keyup', e => { if (KM[e.code]) keys.delete(KM[e.code]); });
   addEventListener('blur', () => {
+    releasePad();
     keys.clear();
     controls.controllerDirection = null;
     if (controls.controllerIndex !== null) {
@@ -313,12 +323,34 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
     }
   });
 
-  document.querySelectorAll('#pad button').forEach(b => {
-    const d = b.dataset.d;
-    b.addEventListener('pointerdown', e => { sound.AudioEngine.init(); e.preventDefault(); b.setPointerCapture(e.pointerId); steer(d); b.classList.add('held'); });
-    const off = () => { keys.delete(d); b.classList.remove('held'); };
-    b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off);
-  });
+  // Capture one thumb and follow its direction even across the gaps in the pad.
+  const padButtons=[...document.querySelectorAll('#pad button')];
+  let thumb=null, held=null;
+  function hold(button){
+    if(held===button)return;
+    if(held){ keys.delete(held.dataset.d); held.classList.remove('held'); }
+    held=button;
+    if(held){steer(held.dataset.d);held.classList.add('held');}
+  }
+  function releasePad(){hold(null);thumb=null;}
+  for(const b of padButtons){
+    b.addEventListener('pointerdown',e=>{
+      if(thumb!==null)return;
+      sound.AudioEngine.init();e.preventDefault();
+      thumb=e.pointerId;b.setPointerCapture(thumb);hold(b);
+    });
+    b.addEventListener('pointermove',e=>{
+      if(e.pointerId!==thumb || session.gameMode!=='exploration')return;
+      const rect=basics.$('pad').getBoundingClientRect();
+      const x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2;
+      if(Math.hypot(x,y)<16)return hold(null);
+      if(Math.abs(Math.abs(x)-Math.abs(y))<5)return;
+      const dir=Math.abs(x)>Math.abs(y)?(x>0?'right':'left'):(y>0?'down':'up');
+      hold(padButtons.find(button=>button.dataset.d===dir));
+    });
+    for(const event of ['pointercancel','lostpointercapture','pointerup'])
+      b.addEventListener(event,e=>{if(e.pointerId===thumb)releasePad();});
+  }
 
   function setAuto(v) {
     if (v && (!__BENCHMARK__ || !session.hasStaff)) return;
@@ -353,6 +385,17 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
   };
   basics.$('bCam').onclick = () => { sound.AudioEngine.init(); cycleCamera(); };
   basics.$('bPing').onclick = beacon.triggerPing;
+  if(session.rippleTrial){
+    const compare=basics.$('comparePing');
+    compare.hidden=false;
+    compare.textContent=basics.reduce?'Try ripple':'Try quiet';
+    beacon.toggleRipple(!basics.reduce);
+    compare.onclick=()=>{
+      beacon.toggleRipple(!beacon.rippling);
+      compare.textContent=beacon.rippling?'Try quiet':'Try ripple';
+      beacon.triggerPing();
+    };
+  }
   basics.$('bSound').onclick = () => { sound.AudioEngine.setEnabled(!sound.AudioEngine.isEnabled()); syncControls(); };
   basics.$('bMode').onclick = () => {
     if (!session.hasStaff || session.temple.active) return;

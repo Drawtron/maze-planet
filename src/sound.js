@@ -587,7 +587,7 @@ export function initSound({ sound, basics }) {
       ring(stage(),degree+5,response,0.035*level,score.beat*1.6,0.29,'glass');
     }
 
-    function playSonarPing() {
+    function playSonarPing(answers=null,bounce=0) {
       if (!enabled || !started || !ctx || ctx.state === 'closed') return;
       const now = ctx.currentTime;
       if (now - lastPing < 0.16) return;
@@ -596,6 +596,15 @@ export function initSound({ sound, basics }) {
       if (reply) bank.cancel(reply);
       reply = ctx.createGain();
       reply.connect(stage());
+      if(answers){
+        ring(reply,score.motif[0],now,0.054,0.24,0,'wood');
+        if(bounce)ring(reply,score.motif[0]-5,now+bounce,0.033,0.36,0,'wood');
+        for(const {delay,pan,near,home} of answers){
+          const degree=home?0:score.motif[pan < -0.3 ? 1 : pan > 0.3 ? 3 : 2];
+          ring(reply,degree+5,now+delay,0.043+near*0.032,0.88+near*0.55,pan,'staff');
+        }
+        return;
+      }
       ring(reply, 8, now, 0.105, 0.85);
       ring(reply, 3, now, 0.069, 0.32, 0, "wood");
       const start = grid(now + 0.17);

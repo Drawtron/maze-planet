@@ -10,7 +10,8 @@ import { createTemple } from './temple.js';
 export function initSession(game) {
   const { session, sound, tracks, basics, planet, shaders, landscape, minerals, fauna, beacon, gems, hud, scoring, dust, pursuit, atmosphere, eruption, controls, daylight } = game;
   session.gameMode = 'exploration';
-  session.seed = parseCode(location.hash.slice(1)) ?? freshSeed();
+  session.rippleTrial = ['/ripple','/ripple/','/ripple/index.html'].includes(location.pathname);
+  session.seed = session.rippleTrial ? 0xb59505a1 : (parseCode(location.hash.slice(1)) ?? freshSeed());
   // ---------- state & camera orbit ----------
   let terrain, props, savedChase = false;
   const stone = createStone(landscape, basics);
@@ -78,8 +79,7 @@ export function initSession(game) {
     basics.$('scoreHud').hidden = session.gameMode !== 'bloom';
     scoring.drawScore();
     document.querySelectorAll('.points').forEach(tag => tag.remove());
-    beacon.pingTimer = 0;
-    beacon.pingCooldown = 0;
+
     basics.$('planetTitle').textContent = session.gameMode === 'bloom' ? `Planet ${level}` : (session.world.name || 'Maze Planet');
     basics.$('toast').classList.remove('on');
     controls.resetSteering();
@@ -145,12 +145,15 @@ export function initSession(game) {
     beacon.flag.visible=session.hasStaff;
     hud.updateFlagsBadge();
     session.checkpoint();
-    if (session.hasStaff && session.world.toast) scoring.showToast(session.world.toast, 2400);
+    if(session.rippleTrial && seed===0xb59505a1)
+      scoring.showToast(basics.reduce?'Reduced motion · Tap Try ripple to opt in':'Tap Ping and watch the paths',2800);
+    else if (session.hasStaff && session.world.toast) scoring.showToast(session.world.toast, 2400);
   }
 
   function returnToStone(cell = scoring.startCell, save = true) {
     controls.setAuto(false);
     controls.resetSteering();
+    beacon.resetPing();
     session.temple?.cancelImmediate?.();
     controls.snapCamera = true;
     session.cur = cell;
@@ -197,7 +200,7 @@ export function initSession(game) {
     scoring.geodePowerTimer = scoring.invulnTimer = scoring.hitShake = 0;
     scoring.lives = 3;
     beacon.flag.visible = !active;
-    beacon.pingTimer = 0;
+
     basics.$('scoreHud').hidden = !active;
     basics.$('bAuto').hidden = basics.$('bDrive').hidden = basics.$('bAutoBar').hidden = active;
     basics.$('planetTitle').textContent = active ? 'The Bloom · ' + scoring.planetNumber : (session.world?.name || 'Maze Planet');

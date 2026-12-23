@@ -121,7 +121,7 @@ export function initGems({ gems, basics, sound, planet, graphics, textures, beac
         gd.collected = true; gd.wrap.visible = false;
         seepage.markCollected(gIdx);
         gems.geodesCollected++; syncGeodeRewards();
-        beacon.pingCooldown = 0;
+        beacon.resetPing();
         if (session.gameMode === 'exploration') {
           if (!session.surveyed && session.journey.length < 3) {
             session.journey.push(session.lastNote ?? [1, 3, 5][gIdx]);
@@ -144,7 +144,7 @@ export function initGems({ gems, basics, sound, planet, graphics, textures, beac
           }
           scoring.showToast('Geode power! Eat the aliens!', 1200);
         } else if (session.celebrate <= 0) {
-          scoring.showToast(gems.geodesCollected === 3 ? 'Three geodes · Follow the staff to the Observatory' : `Geode ${gems.geodesCollected}/3`, 2100);
+          scoring.showToast(gems.geodesCollected === 3 ? 'Ping for the golden path to the Observatory' : `Geode ${gems.geodesCollected}/3`, 2100);
         }
       }
     }

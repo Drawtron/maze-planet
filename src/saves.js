@@ -69,7 +69,7 @@ export async function initSaves({session, basics, planet, gems, scoring, sound, 
     return data;
   }
 
-  session.previewIntro=false;
+  session.previewIntro=session.rippleTrial;
   const {db, current, previous} = session.previewIntro ? {} : await openStore().catch(() => ({}));
   let mirror = null, local = true;
   try { if(!session.previewIntro) mirror = localStorage.getItem(KEY); } catch { local = false; }
@@ -92,7 +92,7 @@ export async function initSaves({session, basics, planet, gems, scoring, sound, 
     status.classList.toggle('warn', warn);
   }
   function saved() {
-    if (session.previewIntro) return report('Ascent preview. Progress is temporary.');
+    if (session.previewIntro) return report('This trial will not change your saved maze.');
     if (locked) return report('Existing save protected. Export this session before leaving.',true);
     if (!available) return report('Storage unavailable. Export before leaving.',true);
     const count = Object.keys(data.planets).length;

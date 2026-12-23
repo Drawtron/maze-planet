@@ -1,6 +1,8 @@
+import {createRipple} from './ripple.js';
+import {createEcho} from './echo.js';
 import * as THREE from 'three';
 
-export function initBeacon({ beacon, basics, sound, planet, graphics, textures, minerals, gems, session }) {
+export function initBeacon({ beacon, basics, sound, planet, graphics, textures, landscape, gems, session }) {
   // ---------- Sci-Fi Survey Beacon + Skyward Ping Beam + Sparks ----------
   const flag = new THREE.Group();
   {
@@ -49,38 +51,49 @@ export function initBeacon({ beacon, basics, sound, planet, graphics, textures, 
   beacon.resonancePulse = 0;
   const pingOriginDir = basics.V(0, 1, 0);
 
+  const echo=createEcho({graphics,basics,planet,session,gems,landscape});
+  let ripple;
+  function toggleRipple(enabled){
+    if(!session.rippleTrial)return;
+    ripple ??=createRipple({graphics,landscape,planet,basics});
+    beacon.rippling=enabled;
+    resetPing();
+  }
+  function resetPing(){
+    ripple?.clear();
+    echo.clear();
+    beacon.pingTimer=beacon.pingCooldown=beacon.resonancePulse=beacon.mistClear=0;
+    pingRing.material.opacity=0;
+    flag.userData.pingBeam.material.opacity=flag.userData.pingBeamCore.material.opacity=0;
+  }
+
   function triggerPing() {
     if (!session.hasStaff || session.temple?.active) return;
     if (beacon.pingCooldown > 0) return;
     beacon.pingCooldown = 1.8;
     sound.AudioEngine.init();
-    sound.AudioEngine.playSonarPing();
-    const g = gems.geodesCollected;
-    // 8.3 Staff Ping progression:
-    // 1+ geode: local mineral resonance echo if an uncollected geode is nearby
-    // 2+ geodes: brief opening in the mist
-    // The third geode reveals the Observatory.
-    beacon.pingDuration = 2.8 + g * 1.0 + (g >= 3 ? 2.2 : 0);
-    beacon.pingTimer = beacon.pingDuration;
+    const exploring=session.gameMode==='exploration';
+    const g=gems.geodesCollected;
+    const answers=exploring ? echo.call() : null;
+    const bounce=exploring && beacon.rippling
+      ? ripple.launch(session.to>=0 ? session.to : session.cur) : 0;
+    sound.AudioEngine.playSonarPing(answers,bounce);
+    if (exploring) {
+      beacon.resonancePulse=answers[0]?.near ?? 0;
+      if(g>=2) beacon.mistClear=1;
+    }
+    // Keep the global sweep for Bloom and the final reveal only.
+    beacon.pingDuration=exploring ? 4 : 2.8+g;
+    beacon.pingTimer=exploring && g<3 ? 0 : beacon.pingDuration;
     pingOriginDir.copy(session.nrm);
-    if (g >= 1 && session.gameMode === 'exploration') {
-      let nearest = Infinity;
-      for (const gd of gems.geodes) {
-        if (!gd.collected) nearest = Math.min(nearest, session.nrm.angleTo(gd.dir));
-      }
-      if (nearest < 0.85) {
-        beacon.resonancePulse = 1.0;
-        sound.AudioEngine.playLocalResonance(1 - nearest / 0.85);
-      }
-    }
-    if (g >= 2 && session.gameMode === 'exploration') {
-      beacon.mistClear = 1.0;
-    }
     basics.$('bPing').setAttribute('aria-pressed', 'true');
     setTimeout(() => basics.$('bPing').setAttribute('aria-pressed', 'false'), 600);
   }
 
   function updateBeacon(dt, time) {
+    if(session.temple.active)ripple?.clear();
+    else ripple?.update(dt);
+    echo.update(dt);
     if (beacon.pingCooldown > 0) beacon.pingCooldown = Math.max(0, beacon.pingCooldown - dt);
     if (beacon.mistClear > 0) beacon.mistClear = Math.max(0, beacon.mistClear - dt / 3.5);
     if (beacon.resonancePulse > 0) beacon.resonancePulse = Math.max(0, beacon.resonancePulse - dt / 2.0);
@@ -94,7 +107,7 @@ export function initBeacon({ beacon, basics, sound, planet, graphics, textures, 
       pingRing.position.copy(pingOriginDir).multiplyScalar(distC);
       pingRing.quaternion.setFromUnitVectors(basics.up, pingOriginDir);
       pingRing.scale.setScalar(rad);
-      pingRing.material.opacity = Math.sin(u * Math.PI) * 0.65;
+      pingRing.material.opacity = basics.reduce ? 0 : Math.sin(u * Math.PI) * 0.32;
 
       const beamBoost = gems.geodesCollected >= 3 ? 1.35 : 1.0;
       const beamFade = Math.sin(u * Math.PI);
@@ -117,5 +130,5 @@ export function initBeacon({ beacon, basics, sound, planet, graphics, textures, 
     }
   }
 
-  Object.assign(beacon, { flag, burstBeaconSparks, pingOriginDir, triggerPing, updateBeacon, updateSparks });
+  Object.assign(beacon, { echo, resetPing, toggleRipple, flag, burstBeaconSparks, pingOriginDir, triggerPing, updateBeacon, updateSparks });
 }

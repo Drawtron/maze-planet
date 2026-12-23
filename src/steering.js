@@ -76,6 +76,7 @@ export function initSteering({ steering, basics, sound, planet, graphics, beacon
       if (session.queue.length) { session.to = session.queue.shift(); session.t = 0; }
       return;
     }
+    if(session.chase && controls.backStep===controls.press)return;
     const n = planet.cells[session.cur].dir, d = inputDir(n); if (!d) return;
     let best = -1, bd = 0.35;
     for (const k of planet.cells[session.cur].open) {
@@ -84,7 +85,11 @@ export function initSteering({ steering, basics, sound, planet, graphics, beacon
       if (s > bd) { bd = s; best = k; }
     }
     if (best >= 0 && best === session.temple.cell && session.gameMode === "exploration") return session.temple.beginAscent();
-    if (best >= 0) { session.to = best; session.t = 0; }
+    if(best>=0){
+      if(session.chase && exitDirection(session.cur,best).dot(session.fwd)<-0.7)
+        controls.backStep=controls.press;
+      session.to=best;session.t=0;
+    }
   }
   function arrive() {
     if (session.gameMode !== 'exploration' || !session.hasStaff) return;

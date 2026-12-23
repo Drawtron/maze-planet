@@ -26,6 +26,7 @@ export function initLoop({ loop, sound, basics, planet, graphics, landscape, fau
       `<div class="devRow">v${BUILD.version} · <span class="${cls}">${fpsInt} fps</span> (${msVal.toFixed(1)}ms) · ${calls} dc</div>` +
       `<div class="devRow devNote">${code} · c${session.cur} · ${BUILD.note}</div>`;
   }
+  let lastPress=-1;
   function tick(rawDt) {
     try {
       const dt = Math.min(Math.max(0, rawDt), 0.05);
@@ -52,8 +53,12 @@ export function initLoop({ loop, sound, basics, planet, graphics, landscape, fau
           const n = planet.cells[session.cur].dir;
           const d = session.gameMode === 'bloom' ? controls.requested : steering.inputDir(n);
           const dir = planet.cells[session.to].dir.clone().sub(n).normalize();
-          if (d && dir.dot(d) < (session.gameMode === 'bloom' ? -0.72 : -0.5)) {
+          // A rotating chase camera must never turn a held key into a reversal.
+          const canReverse=session.gameMode==='bloom' || lastPress!==controls.press;
+          lastPress=controls.press;
+          if (d && canReverse && dir.dot(d) < (session.gameMode === 'bloom' ? -0.72 : -0.5)) {
             const c = session.cur; session.cur = session.to; session.to = c; session.t = 1 - session.t;
+            if(session.chase && session.gameMode==='exploration')controls.backStep=controls.press;
             controls.clearTurn();
             for (let sk = 0; sk < 3; sk++) tracks.spawnDust(session.pos, session.nrm, session.fwd);
           }
@@ -80,7 +85,10 @@ export function initLoop({ loop, sound, basics, planet, graphics, landscape, fau
         const tgt = B.clone().sub(A).projectOnPlane(session.nrm).normalize();
         const crossTurn = basics.V().crossVectors(session.fwd, tgt).dot(session.nrm);
         turnRate = Math.max(-1, Math.min(1, crossTurn * 3.5));
-        session.fwd.lerp(tgt, 1 - Math.exp(-dt * 9));
+        // Linear interpolation collapses at a 180-degree turn. Rotate in
+        // the local tangent plane and choose a consistent side at dead ends.
+        const angle=Math.atan2(Math.abs(crossTurn)<1e-6 ? 0 : crossTurn,session.fwd.dot(tgt));
+        session.fwd.applyAxisAngle(session.nrm,angle*(1-Math.exp(-dt*9)));
       }
       session.fwd.projectOnPlane(session.nrm).normalize();
       const xAxis = basics.V().crossVectors(session.nrm, session.fwd).normalize();
