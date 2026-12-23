@@ -42,6 +42,15 @@ if(process.env.RIPPLE){
   assert.equal(s.code,'MP1-B59505A1');
   assert.equal(s.cur,171);
   const historyBefore=mirror;
+  const rig=g.alien.rider.userData;
+  assert.equal(rig.fins.length,2);
+  assert.equal(rig.tongueSegs[0].visible,false);
+  const checkPose=()=>{
+    g.alien.rider.updateWorldMatrix(true,true);
+    g.alien.rider.traverse(obj=>assert(obj.matrixWorld.elements.every(Number.isFinite)));
+    for(const eye of rig.eyestalks)assert(eye.gaze.parent===eye.eyeHead);
+  };
+  checkPose();
   let replies,bounce;
   g.sound.AudioEngine.playSonarPing=(notes,wall)=>{replies=notes;bounce=wall;};
   loop.step(.05,14);
@@ -55,6 +64,8 @@ if(process.env.RIPPLE){
   const echo=g.beacon.echo;
   const origin=s.crystal.core.getWorldPosition(g.basics.V());
   loop.step(.05);
+  assert(rig.eyestalks[0].pupil.scale.x>.031);
+  checkPose();
   const p=echo.mesh.geometry.attributes.position;
   assert(echo.mesh.visible && echo.energy>0);
   assert(g.basics.V().fromBufferAttribute(p,0).distanceTo(origin)<0.16);
@@ -78,7 +89,11 @@ if(process.env.RIPPLE){
   pads[0].pointercancel(event);
   assert.equal(g.controls.keys.size,0);
   pads[0].pointerdown(event);
-  loop.step(.05,28);
+  loop.step(.05,8);
+  checkPose();
+  assert(rig.tongueSegs[0].visible);
+  assert(Math.abs(rig.arms[1].shoulder.rotation.z)<1);
+  loop.step(.05,20);
   pads[0].pointerup(event);
   assert.equal(s.cur,179);
   pads[1].pointerdown(event);
@@ -125,6 +140,8 @@ ascend();
 assert.equal(t.state,'ascending');
 loop.step(.05,105);
 assert.equal(t.landed,1);
+assert.equal(g.alien.rider.userData.tongueSegs[0].visible,false);
+for(const eye of g.alien.rider.userData.eyestalks)assert(Math.abs(eye.upperLid.rotation.x)<.01);
 assert.equal(s.awakened,false);
 s.returnToStone(t.approachCell,false);
 assert.equal(t.landed,0);

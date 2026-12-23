@@ -44,8 +44,8 @@ export function createCrystal({graphics,textures,planet,session,alien,basics,gem
       foot.position.copy(curve.getPoint(0));
     }
   }
-  // Slender carved wooden walking staff (lower length -0.66 plants cleanly without detaching from hand)
-  branch([[0,-0.66,0],[-0.020,-0.40,0],[0,0,0],[0.010,0.33,0],[-0.014,0.52,0]],0.017,wood);
+  // Slender carved wooden walking staff (lower length -0.68 plants cleanly without detaching from hand)
+  branch([[0,-0.68,0],[-0.020,-0.40,0],[0,0,0],[0.010,0.33,0],[-0.014,0.52,0]],0.017,wood);
   for(const sign of [-1,1]){
     branch([[0,0.34,0],[sign*0.032,0.47,0],[sign*0.125,0.61,sign*0.028],
       [sign*0.105,sign>0?0.82:0.74,0]],0.011,wood);

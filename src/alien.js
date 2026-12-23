@@ -2,21 +2,21 @@ import {createGait} from './gait.js';
 import {dressTraveller, travellerScale} from './traveller.js';
 import * as THREE from 'three';
 
-export function initAlien({ alien, sound, planet, graphics, textures, gems, dust, tracks, session, landscape }) {
+export function initAlien({ alien, sound, planet, graphics, textures, gems, dust, tracks, session, landscape, beacon }) {
   // ---------- ORGANIC ALIEN CHARACTER (Skin Texture, Eyestalks, Mouth + 4-Segment Floppy Tongue) ----------
   const rider = new THREE.Group();
   {
     const skinMat = new THREE.MeshStandardMaterial({
       map: textures.pbr.skinDiff,
       normalMap: textures.pbr.skinNorm,
-      normalScale: new THREE.Vector2(0.85, 0.85),
+      normalScale: new THREE.Vector2(0.36, 0.36),
       roughness: 0.46,
       metalness: 0.06
     });
     const deepSkinMat = new THREE.MeshStandardMaterial({
       map: textures.pbr.skinDiff,
       normalMap: textures.pbr.skinNorm,
-      normalScale: new THREE.Vector2(0.85, 0.85),
+      normalScale: new THREE.Vector2(0.36, 0.36),
       color: 0x8cb8e8,
       roughness: 0.50,
       metalness: 0.06
@@ -24,18 +24,18 @@ export function initAlien({ alien, sound, planet, graphics, textures, gems, dust
     const bellyMat = new THREE.MeshStandardMaterial({
       map: textures.pbr.skinDiff,
       normalMap: textures.pbr.skinNorm,
-      normalScale: new THREE.Vector2(0.6, 0.6),
+      normalScale: new THREE.Vector2(0.32, 0.32),
       color: 0xc2d8ff,
       roughness: 0.44,
       metalness: 0.04
     });
     const harnessMat = new THREE.MeshStandardMaterial({ color: 0x1e1736, roughness: 0.44, metalness: 0.24 });
     const bioNodeMat = new THREE.MeshStandardMaterial({ color: 0x52ffd8, emissive: 0x1cc8a8, emissiveIntensity: 1.1, roughness: 0.22 });
-    const mouthCavityMat = new THREE.MeshStandardMaterial({ color: 0x450b2a, roughness: 0.72, metalness: 0.05 });
-    const lipMat = new THREE.MeshStandardMaterial({ color: 0x567ab8, roughness: 0.42, metalness: 0.06 });
+    const mouthCavityMat = new THREE.MeshStandardMaterial({ color: 0x300f29, roughness: 0.72, metalness: 0.05 });
+    const lipMat = new THREE.MeshStandardMaterial({ color: 0x286393, roughness: 0.42, metalness: 0.06 });
     const tongueMat = new THREE.MeshStandardMaterial({ color: 0xff5a8a, emissive: 0x3b0818, emissiveIntensity: 0.25, roughness: 0.22, metalness: 0.05 });
     const scleraMat = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.14, metalness: 0.05 });
-    const irisMat = new THREE.MeshStandardMaterial({ color: 0xffb830, emissive: 0x8c4400, emissiveIntensity: 0.45, roughness: 0.12, metalness: 0.15 });
+    const irisMat = new THREE.MeshStandardMaterial({ color: 0xe98316, emissive: 0x8c4400, emissiveIntensity: 0.45, roughness: 0.12, metalness: 0.15 });
     const pupilMat = new THREE.MeshStandardMaterial({ color: 0x07080e, roughness: 0.08, metalness: 0.2 });
 
     const sph = (r, mat) => new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), mat);
@@ -68,13 +68,13 @@ export function initAlien({ alien, sound, planet, graphics, textures, gems, dust
       const ankle = new THREE.Group(); ankle.position.y = -0.245;
       ankle.add(sph(0.036, skinMat));
       const footPad = sph(0.048, deepSkinMat);
-      footPad.scale.set(0.92, 0.42, 1.45); footPad.position.set(0, -0.022, 0.036); ankle.add(footPad);
-      [-0.024, 0.024].forEach(tx => {
-        const toe = cap(0.017, 0.042, skinMat); toe.rotation.x = Math.PI / 2;
-        toe.position.set(tx, -0.024, 0.098); ankle.add(toe);
+      footPad.scale.set(1.12, 0.42, 1.65); footPad.position.set(0, -0.022, 0.036); ankle.add(footPad);
+      [-0.028, 0.028].forEach(tx => {
+        const toe = cap(0.022, 0.052, skinMat); toe.rotation.x = Math.PI / 2;
+        toe.position.set(tx, -0.021, 0.112); ankle.add(toe);
       });
       // Webbing between toes
-      const web = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.012, 0.048), bellyMat);
+      const web = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, 0.056), bellyMat);
       web.position.set(0, -0.028, 0.088); ankle.add(web);
       knee.add(ankle); hip.add(knee); pelvisGroup.add(hip);
       return { hip, knee, ankle };
@@ -166,30 +166,65 @@ export function initAlien({ alien, sound, planet, graphics, textures, gems, dust
 
     const head = new THREE.Group(); head.position.y = 0.12;
     head.add(sph(0.044, skinMat));
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.118, 22, 16), skinMat);
-    skull.scale.set(1.06, 1.48, 1.14); skull.position.set(0, 0.15, -0.02); skull.rotation.x = -0.15;
-    const upperFace = sph(0.092, skinMat);
-    upperFace.scale.set(1.08, 0.72, 1.05); upperFace.position.set(0, 0.115, 0.048);
-    const upperLip = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.015, 8, 16, Math.PI), lipMat);
-    upperLip.position.set(0, 0.072, 0.115); upperLip.rotation.z = 0; upperLip.rotation.x = 0.25;
-    const mouthCavity = sph(0.056, mouthCavityMat);
-    mouthCavity.scale.set(1.05, 0.85, 0.9); mouthCavity.position.set(0, 0.058, 0.092);
-    head.add(skull, upperFace, upperLip, mouthCavity);
-
-    // Hinged Lower Jaw + Long 4-Segment Floppy Glossy Pink-Coral Tongue
-    const jawGroup = new THREE.Group();
-    jawGroup.position.set(0, 0.052, 0.068);
-    const lowerJaw = sph(0.066, bellyMat);
-    lowerJaw.scale.set(1.05, 0.56, 1.18); lowerJaw.position.set(0, -0.024, 0.034);
-    const lowerLip = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.014, 8, 16, Math.PI), lipMat);
-    lowerLip.position.set(0, -0.004, 0.048); lowerLip.rotation.z = Math.PI; lowerLip.rotation.x = -0.2;
-    jawGroup.add(lowerJaw, lowerLip);
-
+    // Pear-shaped cranium. A broad muzzle pinches back into a short neck.
+    function sculpt(profile,material){
+      const shape=new THREE.LatheGeometry(profile.map(([y,w])=>new THREE.Vector2(w,y)),36);
+      const pos=shape.attributes.position;
+      for(let i=0;i<pos.count;i++){
+        const [,w,d,z]=profile[i%profile.length];
+        pos.setZ(i,z+pos.getZ(i)*d/(w||1));
+      }
+      shape.computeVertexNormals();
+      return new THREE.Mesh(shape,material);
+    }
+    const skull=sculpt([
+      [-.018,0,0,-.01],[.003,.077,.082,-.018],[.034,.122,.113,-.014],
+      [.069,.154,.139,-.01],[.11,.17,.153,-.004],[.147,.169,.153,-.01],
+      [.18,.158,.143,-.019],[.226,.147,.135,-.027],[.267,.125,.114,-.029],
+      [.294,.096,.09,-.024],[.317,.052,.05,-.019],[.324,0,0,-.019]
+    ],skinMat);
+    head.add(skull);
+    function oval(parent,mat,x,y,z,w,h,d){
+      const part=sph(1,mat);part.scale.set(w,h,d);part.position.set(x,y,z);parent.add(part);return part;
+    }
+    function curve(parent,mat,r,coords){
+      const path=new THREE.CatmullRomCurve3(coords.map(v=>new THREE.Vector3(...v)));
+      const part=new THREE.Mesh(new THREE.TubeGeometry(path,20,r,7,false),mat);
+      parent.add(part);return part;
+    }
+    const freckle=new THREE.MeshStandardMaterial({color:0x306599,roughness:0.57});
+    const ivory=new THREE.MeshStandardMaterial({color:0xffefd0,roughness:0.29});
+    const fins=[];
+    for(const side of [-1,1]){
+      oval(head,skinMat,side*.102,.091,.084,.065,.057,.058);
+      // A folded fan catches the rim light from behind.
+      const fin=new THREE.Group();
+      fin.position.set(side*.141,.126,-.026);head.add(fin);
+      const ear=oval(fin,skinMat,side*.056,.019,0,.092,.039,.025);
+      ear.rotation.z=side*.48;
+      oval(fin,deepSkinMat,side*.06,.021,.014,.069,.023,.014).rotation.z=side*.48;
+      curve(fin,bellyMat,.006,[[0,0,.01],[side*.05,.003,.023],[side*.10,.039,.02]]);
+      fins.push(fin);
+      for(const [x,y,z,r] of [[.111,.113,.138,.008],[.132,.098,.135,.006],[.14,.116,.125,.0045]])
+        oval(head,freckle,x*side,y,z,r,r,r*.6);
+    }
+    oval(head,skinMat,0,.133,.139,.056,.034,.037);
+    for(const side of [-1,1])
+      oval(head,freckle,side*.022,.133,.172,.008,.005,.004).rotation.z=side*.45;
+    // Lift one corner above the other, leaving room for two uneven teeth.
+    const mouth=oval(head,mouthCavityMat,0,.069,.143,.097,.036,.026);
+    curve(head,lipMat,.009,[[-.104,.095,.137],[-.079,.093,.151],[-.016,.091,.167],[.05,.09,.164],[.101,.105,.135]]);
+    for(const [x,h] of [[-.036,.014],[.002,.009]])
+      oval(head,ivory,x,.083,.169,.012,h,.007);
+    const jawGroup=new THREE.Group();
+    jawGroup.position.set(0,.053,.073);
+    oval(jawGroup,bellyMat,0,-.021,.023,.11,.043,.077);
+    curve(jawGroup,lipMat,.01,[[-.099,.039,.065],[-.068,.006,.085],[0,-.003,.104],[.072,.01,.082],[.098,.047,.064]]);
     // 4-segment tapered floppy tongue anchored inside the mouth
     const tongueSegs = [];
     let tParent = jawGroup;
-    const tLengths = [0.068, 0.065, 0.062, 0.056];
-    const tRadii = [0.024, 0.021, 0.017, 0.013];
+    const tLengths = [0.043, 0.042, 0.037, 0.032];
+    const tRadii = [0.025, 0.023, 0.021, 0.019];
     for (let s = 0; s < 4; s++) {
       const piv = new THREE.Group();
       if (s === 0) piv.position.set(0, 0.006, 0.042);
@@ -206,42 +241,43 @@ export function initAlien({ alien, sound, planet, graphics, textures, gems, dust
     head.add(jawGroup);
 
     // TWO Long Organic Articulated Eyestalks (2 segments + fleshy eye-socket + glossy eyeball + blinking eyelids)
-    const eyestalks = [-0.052, 0.052].map(x => {
+    const eyestalks = [-0.064, 0.064].map(x => {
       const side = x < 0 ? -1 : 1;
       const basePiv = new THREE.Group();
-      basePiv.position.set(x, 0.25, 0.035);
-      basePiv.add(sph(0.024, skinMat));
-      const stalk1 = cap(0.016, 0.14, skinMat);
-      stalk1.position.y = 0.075; stalk1.rotation.z = -side * 0.18;
-      basePiv.add(stalk1);
-
+      basePiv.position.set(x, 0.248, 0.015);
+      // Taper the stalks and align the two pivot surfaces at their shared joint.
       const midPiv = new THREE.Group();
-      midPiv.position.set(side * 0.026, 0.145, 0.012);
-      midPiv.add(sph(0.020, skinMat));
-      const stalk2 = cap(0.014, 0.13, skinMat);
-      stalk2.position.y = 0.07; stalk2.rotation.z = -side * 0.22;
+      midPiv.position.set(side*.033,.119,.014);
+      const stalk1=sculpt([[-.015,.045,.045,0],[.034,.043,.043,0],[.069,.032,.032,0],
+        [.097,.025,.025,0],[.128,.023,.023,0]],skinMat);
+      stalk1.quaternion.setFromUnitVectors(graphics.scene.up,midPiv.position.clone().normalize());
+      basePiv.add(stalk1);
+      const stalk2=sculpt([[-.007,.023,.023,0],[.04,.021,.021,0],[.072,.028,.028,0],
+        [.095,.046,.046,0],[.114,.048,.048,0]],skinMat);
+      stalk2.rotation.z=-side*.21;
       midPiv.add(stalk2);
-
       // Bulbous fleshy eye socket + large glossy eyeball + animated eyelids
       const eyeHead = new THREE.Group();
-      eyeHead.position.set(side * 0.032, 0.14, 0.018);
-      const socket = sph(0.052, skinMat); socket.position.z = -0.01;
-      const eyeball = sph(0.046, scleraMat); eyeball.position.z = 0.008;
-      const iris = sph(0.028, irisMat); iris.scale.set(1, 1, 0.55); iris.position.z = 0.039;
-      const pupil = sph(0.016, pupilMat); pupil.scale.set(1, 1, 0.45); pupil.position.z = 0.048;
-      const catchlight = sph(0.008, new THREE.MeshBasicMaterial({ color: 0xffffff }));
-      catchlight.position.set(0.012, 0.014, 0.052);
-
-      const upperLid = new THREE.Mesh(new THREE.SphereGeometry(0.049, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), skinMat);
-      upperLid.position.z = 0.008; upperLid.rotation.x = -1.25;
-      const lowerLid = new THREE.Mesh(new THREE.SphereGeometry(0.049, 14, 10, 0, Math.PI * 2, Math.PI * 0.48, Math.PI * 0.52), skinMat);
-      lowerLid.position.z = 0.008; lowerLid.rotation.x = 1.25;
-
-      eyeHead.add(socket, eyeball, iris, pupil, catchlight, upperLid, lowerLid);
+      eyeHead.position.set(side*.025,.12,0);
+      eyeHead.scale.setScalar(side<0?1.02:0.95);
+      oval(eyeHead,skinMat,0,0,-.017,.082,.082,.073);
+      const gaze=new THREE.Group();gaze.position.z=.012;eyeHead.add(gaze);
+      oval(gaze,scleraMat,0,0,0,.072,.072,.072);
+      oval(gaze,freckle,0,0,.055,.049,.049,.018);
+      const iris=oval(gaze,irisMat,0,0,.059,.045,.045,.017);
+      const pupil=oval(gaze,pupilMat,0,0,.067,.031,.034,.014);
+      const gloss=new THREE.MeshBasicMaterial({color:0xffffff});
+      oval(gaze,gloss,.011,.019,.08,.01,.01,.004);
+      oval(gaze,gloss,-.014,-.009,.081,.004,.004,.003);
+      const lid=(start)=>{
+        const m=new THREE.Mesh(new THREE.SphereGeometry(.083,24,12,0,Math.PI*2,start,Math.PI*.5),skinMat);
+        m.position.z=.012;eyeHead.add(m);return m;
+      };
+      const upperLid=lid(0),lowerLid=lid(Math.PI*.5);
       midPiv.add(eyeHead);
       basePiv.add(midPiv);
       head.add(basePiv);
-      return { basePiv, midPiv, eyeHead, upperLid, lowerLid, iris, side, angleZ: 0, velZ: 0, angleX: 0, velX: 0 };
+      return { basePiv, midPiv, eyeHead, gaze, pupil, upperLid, lowerLid, iris, side, angleZ: 0, velZ: 0, angleX: 0, velX: 0 };
     });
 
     const powerRing = new THREE.Mesh(
@@ -258,7 +294,7 @@ export function initAlien({ alien, sound, planet, graphics, textures, gems, dust
     rider.traverse(o => { if (o.isMesh && o !== shadowDecal && o !== powerRing) o.castShadow = true; });
     rider.userData = {
       shadowDecal, pelvisGroup, torsoGroup, neckGroup, legs, arms, head, jawGroup,
-      tongueSegs, eyestalks, bag, sway, chestNode, bioNodeMat, powerRing
+      tongueSegs, eyestalks, fins, mouth, bag, sway, chestNode, bioNodeMat, powerRing
     };
     rider.scale.setScalar(1.16 * travellerScale);
   }
@@ -269,6 +305,7 @@ export function initAlien({ alien, sound, planet, graphics, textures, gems, dust
   function animateAlien(dt, time, moving, turnRate, speedMult, bounceMult, h, xAxis, volcProx) {
     // Organic Alien Animation
     const U = rider.userData;
+
 
     // Reverent Sanctuary Pose inside the Observatory Temple (Solemn Stair Ascent -> Reverence -> Prayer -> Telescope)
     const rev = session.temple?.reverence || 0;
@@ -349,6 +386,11 @@ export function initAlien({ alien, sound, planet, graphics, textures, gems, dust
         U.head.rotation.set(-0.04 + pr * 0.36 - pe * 0.26, 0, 0);
       }
 
+      U.tongueSegs[0].visible=false;
+      U.mouth.scale.y=.022;
+      U.mouth.position.y=.069;
+      session.staffStride={phase:0,wb:0};
+      U.fins.forEach((fin,i)=>fin.rotation.z=(i?1:-1)*(-.35*pr+.14*pe));
       // Mouth peacefully closed; floppy tongue completely tucked away
       U.jawGroup.rotation.x = 0;
       U.tongueSegs.forEach((seg, s) => {
@@ -363,8 +405,11 @@ export function initAlien({ alien, sound, planet, graphics, textures, gems, dust
         es.angleX += ((pr * 0.22 - pe * 0.30 - cl * 0.08) - es.angleX) * (1 - Math.exp(-dt * 8));
         es.basePiv.rotation.set(es.angleX * 0.6, 0, es.angleZ * 0.6);
         es.midPiv.rotation.set(es.angleX * 0.55, 0, es.angleZ * 0.55);
-        es.upperLid.rotation.x = -1.25 + pr * 0.88 + pe * 0.10;
-        es.lowerLid.rotation.x = 1.25 - pr * 0.82 - pe * 0.10;
+        es.eyeHead.rotation.z=0;
+        es.pupil.scale.x=.031;
+        es.gaze.rotation.set(-.12*pe,-es.side*.13,0);
+        es.upperLid.rotation.x = -1.13*(1-pr)-pe*.18;
+        es.lowerLid.rotation.x = 1.24*(1-pr)+pe*.10;
       });
       return;
     }
@@ -436,14 +481,11 @@ export function initAlien({ alien, sound, planet, graphics, textures, gems, dust
         ar.thumb.rotation.set(0.75, 0, -ar.side * 0.24);
         return;
       }
-      ar.elbow.rotation.x = 0;
-      const wave = Math.sin(phase * 1.45 + i * 2.1);
-      const celWave = Math.sin(time * 16 + i * 2.4);
-      const active = Math.max(wb, celB);
-      ar.shoulder.rotation.z = ar.side * (0.12 * (1 - active) + (2.78 + wave * 0.34) * wb + (2.88 + celWave * 0.35) * celB * (1 - wb));
-      ar.shoulder.rotation.x = (-0.18 * wb) + Math.cos(phase * 1.45 + i * 2.1) * 0.24 * wb;
-      ar.elbow.rotation.z = ar.side * (0.14 * (1 - active) + (0.28 + Math.sin(phase * 1.45 + i * 2.1 - 0.7) * 0.45) * active);
-      ar.wrist.rotation.z = ar.side * Math.sin(phase * 1.45 + i * 2.1 - 1.3) * 0.55 * active;
+      // Shoulder leads, wrist lags. Let the hand fly up only on a find.
+      const active=Math.max(wb,celB), joy=Math.max(celB,gCelB);
+      ar.shoulder.rotation.set(.12+.54*cP*wb,0,ar.side*(.14+.17*wb+.24*Math.abs(turnRate)+1.95*joy));
+      ar.elbow.rotation.set(-.29-.59*wb-.24*sP*wb-.31*joy,0,ar.side*(.07+.11*wb));
+      ar.wrist.rotation.set(.13+.17*wb*Math.sin(phase-.55),0,ar.side*(.11+.3*wb*Math.sin(phase-.85)));
       ar.fingers.forEach(f => {
         f.base.rotation.x = 0.22 + 0.14 * active;
         f.tip.rotation.x = 0.24 + 0.12 * active;
@@ -467,14 +509,25 @@ export function initAlien({ alien, sound, planet, graphics, textures, gems, dust
     U.head.rotation.y = Math.sin(time * 0.75) * 0.34 * idleB + cP * 0.12 * wb + volcGlanceY + seekGlance;
 
     // Expressive hinged jaw & 4-segment floppy tongue physics
-    const idleLick = Math.max(0, Math.sin(time * 1.4) - 0.72) / 0.28;
-    const mouthOpen = Math.min(1, wb * 0.85 + celB * 0.95 + idleLick * 0.32 + sniff * 0.55 + 0.16);
+    const cast=session.gameMode==='exploration' ? beacon.echo.energy : 0;
+    const idleLick=idleB*Math.max(0,Math.sin(time*1.12)-.95)/.05;
     const gulp = dust.pickupAge < 1 ? Math.sin(dust.pickupAge * Math.PI) : 0;
-    U.jawGroup.rotation.x = mouthOpen * 0.55 + gulp * 0.35;
-    const tongueOut = Math.min(1, wb * 0.95 + celB * 1.0 + idleLick * 0.45 + sniff * 0.75 + 0.18);
+    const tongueOut=Math.min(1,wb*.8+gCelB+celB+idleLick*.8);
+    const mouthOpen=Math.min(1,.08+wb*.55+gCelB*.85+idleLick*.36+gulp*.7+cast*.45);
+    U.jawGroup.rotation.x=mouthOpen*.33;
+    U.mouth.scale.y=.031+.018*mouthOpen;
+    U.mouth.position.y=.069-.012*mouthOpen;
+    U.tongueSegs[0].visible=tongueOut>.05;
+    U.tongueSegs[0].scale.z=.16+.84*tongueOut;
+    U.fins.forEach((fin,i)=>{
+      const sign=i?1:-1;
+      fin.rotation.z=sign*(.11*Math.sin(time*2+i)+.21*wb*Math.cos(phase*2-.5*i)+.37*cast);
+      fin.rotation.y=sign*(.32*wb+.15*turnRate);
+    });
     U.tongueSegs.forEach((seg, s) => {
       if (s === 0) {
-        seg.position.z = 0.015 + tongueOut * 0.048;
+        seg.position.z = .061 + tongueOut*.033;
+        seg.position.y=.021;
         seg.rotation.x = 0.28 * tongueOut + Math.sin(phase * 2 - 0.3) * 0.18 * wb;
         seg.rotation.y = Math.sin(phase * 1.6) * 0.36 * wb + Math.sin(time * 9) * 0.22 * idleLick + celB * Math.sin(time * 18) * 0.42;
       } else {
@@ -500,9 +553,13 @@ export function initAlien({ alien, sound, planet, graphics, textures, gems, dust
       es.basePiv.rotation.x = es.angleX * 0.6;
       es.midPiv.rotation.z = es.angleZ * 0.55;
       es.midPiv.rotation.x = es.angleX * 0.55;
-      // Eyelids close during blink, open extra wide when surprised
-      es.upperLid.rotation.x = -1.25 - surprised * 0.22 + blinkAmt * 1.25;
-      es.lowerLid.rotation.x = 1.25 + surprised * 0.22 - blinkAmt * 1.25;
+      const glance=.33*Math.sin(time*.84)*idleB+.38*turnRate;
+      es.gaze.rotation.set(.105+.06*Math.sin(time*1.7)+cast*.28,glance-es.side*(.12+cast*.26)-cast*.21,0);
+      es.pupil.scale.x=.031+.005*cast;
+      es.eyeHead.rotation.z=-es.angleZ*.65;
+      // Independent lids keep the slight squint even when the gaze turns.
+      es.upperLid.rotation.x = -(1.10+es.side*.09+surprised*.15+cast*.22)*(1-blinkAmt);
+      es.lowerLid.rotation.x = (1.29+surprised*.12)*(1-blinkAmt);
     });
 
   }
