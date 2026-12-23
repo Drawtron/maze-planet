@@ -155,6 +155,7 @@ export function initLoop({ loop, sound, basics, planet, graphics, landscape, fau
   addEventListener('resize', () => {
     graphics.camera.aspect = innerWidth / innerHeight;
     graphics.camera.updateProjectionMatrix();
+    graphics.fitPixelRatio();
     graphics.renderer.setSize(innerWidth, innerHeight);
   });
 

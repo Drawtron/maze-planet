@@ -7,7 +7,11 @@ export function initGraphics({ graphics, basics }) {
   } catch (e) {
     throw new Error('WebGL 2 is unavailable. Open the game in a full browser with graphics acceleration enabled. If you’re in a file preview, download the HTML first.', { cause: e });
   }
-  graphics.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  // Cap the drawing buffer, not only the ratio: a 4K desktop at 150% scaling is 8.3 MP per frame.
+  const maxPixels = basics.isMobile ? 1.6e6 : 3.7e6;
+  graphics.fitPixelRatio = () => graphics.renderer.setPixelRatio(
+    Math.min(devicePixelRatio, 2, Math.max(0.5, Math.sqrt(maxPixels / (innerWidth * innerHeight)))));
+  graphics.fitPixelRatio();
   graphics.renderer.setSize(innerWidth, innerHeight);
   graphics.renderer.shadowMap.enabled = true;
   graphics.renderer.shadowMap.type = THREE.PCFSoftShadowMap;

@@ -9,7 +9,9 @@ const showErr = msg => {
 
   // ---------- constants & helpers ----------
   const N = 8, R = 12.5, W = 0.043, STEP = (Math.PI / 2) / N;
-  const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+  // iPadOS reports a Mac user agent, so also treat a touch Mac as mobile.
+  const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ||
+    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 

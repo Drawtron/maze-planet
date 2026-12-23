@@ -67,6 +67,8 @@ export function initDaylight({ planet, daylight, scoring, pursuit, basics, sound
     const clearDist = session.hasStaff ? corridorClearance(session.nrm, session.fwd, maxLamp) : 0;
     daylight.wallClearance = clearDist;
     graphics.lamp.intensity = session.hasStaff ? (daylight.nightMix * (10 + gems.geodesCollected * 2.5) + staffGlow * 12) : 0;
+    // A dark lamp still costs a full shadow pass; skip it without changing the light count (no shader recompile).
+    graphics.lamp.shadow.autoUpdate = graphics.lamp.intensity > 0.01;
     graphics.lamp.angle = 0.40 + gems.geodesCollected * 0.04;
     graphics.lamp.distance = Math.min(clearDist + 0.55, maxLamp);
     graphics.lamp.color.setHex(0xd8f8ff).lerp(basics.cl.setHex(cast>0 && beacon.echo.home?0xffce68:0x62f5ff), staffGlow);
