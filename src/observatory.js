@@ -14,6 +14,8 @@ export function initObservatory({observatory, basics, session, controls, gems}) 
   function open(){
     if(!isUnlocked() || session.temple.state!=='viewing' || dialog.open)return;
     controls.keys.clear();
+    controls.clearTurn?.();
+    controls.controllerDirection = null;
     destination=freshWorld();
     $('obsStatus').textContent='Maze '+session.stage+' complete';
     $('obsVisit').textContent='Travel to maze '+(session.stage+1);

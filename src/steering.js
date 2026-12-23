@@ -77,7 +77,11 @@ export function initSteering({ steering, basics, sound, planet, graphics, beacon
       return;
     }
     if(session.chase && controls.backStep===controls.press)return;
-    const n = planet.cells[session.cur].dir, d = inputDir(n); if (!d) return;
+    const n = planet.cells[session.cur].dir;
+    const queued = controls.takeWalkTurn?.(n);
+    const held = inputDir(n);
+    const d = queued && queued.lengthSq() > 1e-9 ? queued : held;
+    if (!d) return;
     let best = -1, bd = 0.35;
     for (const k of planet.cells[session.cur].open) {
 

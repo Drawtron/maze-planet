@@ -8,9 +8,14 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
   controls.previousCell = -1;
   controls.requested = null;
   controls.running = false;
-  let queuedButton = null;
+  let queuedButton = null, pendingWalk = null;
+  function takeWalkTurn(normal) {
+    const pending = pendingWalk; pendingWalk = null;
+    return pending?.projectOnPlane(normal).normalize() || null;
+  }
   function clearTurn() {
     controls.requested = null;
+    pendingWalk = null;
     queuedButton?.classList.remove('queued');
     queuedButton = null;
   }
@@ -67,16 +72,16 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
       basics.$('guide').textContent='Use the arrows, WASD or the stick to follow the glow. Turn back at dead ends. On the ridge, hold forward.';
       return;
     }
-    const movement = isArcade ? 'Tap to steer · Turn early to queue' : 'Hold to walk';
+    const movement = isArcade ? 'Tap to steer · Turn early to queue' : 'Hold to walk · Tap early to turn';
     basics.$('hint').textContent = usingController
-      ? 'Stick / D-pad · A Ping · Y Camera · Start Pause'
+      ? 'Left stick Walk · Right stick Look · A Ping · Start Pause'
       : movement + ' · Arrows / WASD · P Ping · C Camera · Esc Pause';
     basics.$('guide').textContent = controls.controllerIndex !== null
-      ? 'Left stick or D-pad to steer. A to ping or select, Y to cycle cameras, Start to pause, B to go back. Use the bumpers to zoom in planet or arcade view.'
+      ? 'Left stick or D-pad to steer. Right stick to look, R3 to recenter, A to ping or select, Y to cycle cameras, Start to pause, B to go back. Bumpers zoom. Tap early to turn at the next junction.'
       : 'Arrows or WASD to steer. C for camera, P for ping, T for lighting, M for sound and Esc to pause. Left-drag to orbit from any angle, right-drag (or Shift+drag) to pan framing, scroll to zoom, double-click to recenter.' +
         (isArcade ? ' Tap before an intersection to queue a turn.' : '');
     if(!isArcade){
-      if(basics.isMobile && !usingController) basics.$('guide').textContent='Hold an arrow to walk. Slide between arrows to turn. Drag the scene to look around.';
+      if(basics.isMobile && !usingController) basics.$('guide').textContent='Hold an arrow to walk. Slide between arrows or tap early to turn at the next junction. Drag the scene to look around.';
       basics.$('guide').textContent += ' Gather three geodes. Ping at a fork. Turquoise sparks lead toward geodes, gold leads to the Observatory.';
     }
   }
@@ -95,6 +100,7 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
     if (resultsPanel.open || (!pausePanel.open && session.celebrate > 0)) return;
     releasePad();
     keys.clear();
+    clearTurn();
     document.querySelectorAll('#pad .held').forEach(button => button.classList.remove('held'));
     controls.controllerDirection = null;
     waitForNeutral = controls.controllerIndex !== null;
@@ -161,6 +167,7 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
   function moveMenuFocus(panel, direction) {
     const buttons = [...panel.querySelectorAll('button:not([hidden]):not(:disabled),summary')].filter(b=>b.getClientRects().length);
     const active = buttons.includes(document.activeElement) ? document.activeElement : buttons[0];
+    if (!active) return;
     const origin = active.getBoundingClientRect();
     const horizontal = direction === 'left' || direction === 'right';
     const sign = direction === 'up' || direction === 'left' ? -1 : 1;
@@ -221,13 +228,14 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
     const pressed = buttons & ~controls.previousButtons;
     controls.previousButtons = buttons;
     const direction = padDirection(pad.axes[0] || 0, pad.axes[1] || 0, buttons, controls.controllerDirection);
+    const lookX=stickLook(pad.axes[2] || 0), lookY=stickLook(pad.axes[3] || 0);
     if (waitForNeutral) {
-      if (!buttons && !direction) waitForNeutral = false;
+      if (!buttons && !direction && !lookX && !lookY) waitForNeutral = false;
       return;
     }
     const changed = direction && direction !== controls.controllerDirection;
     controls.controllerDirection = direction;
-    if (pressed || changed) {
+    if (pressed || changed || lookX || lookY) {
       setControllerInput(true);
       sound.AudioEngine.init();
     }
@@ -252,9 +260,11 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
     if (changed) steer(direction, true);
     if (pressed & 1) beacon.triggerPing();
     if (pressed & (1 << 3)) cycleCamera();
-    if (!session.chase) {
+    if (!session.temple?.active) {
+      if (lookX || lookY) gamepadLook(lookX,lookY,dt);
+      if (pressed & (1 << 11)) recenterLook();
       const zoom = (buttons >> 4 & 1) - (buttons >> 5 & 1);
-      if (zoom) zoomBy(zoom * 12 * dt);
+      if (zoom) zoomBy(zoom * (session.chase ? 6 : 12) * dt);
     }
   }
 
@@ -279,7 +289,14 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
     controls.press++;
     if (!fromController) keys.add(direction);
     if (session.auto) setAuto(false);
-    if (session.gameMode !== 'bloom') return;
+    if (session.gameMode !== 'bloom') {
+      // One deliberately queued direction, consumed at the next cell only.
+      const b = graphics.camera.matrixWorld.elements;
+      const vertical = direction === 'up' || direction === 'down';
+      pendingWalk = vertical ? basics.V(b[4]-b[8],b[5]-b[9],b[6]-b[10]) : basics.V(b[0],b[1],b[2]);
+      if (direction === 'left' || direction === 'down') pendingWalk.negate();
+      return;
+    }
     // Store the tap in the camera frame at press time, even if released before arrival.
     clearTurn();
     queuedButton = document.querySelector('#pad [data-d="' + direction + '"]');
@@ -316,6 +333,7 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
   addEventListener('blur', () => {
     releasePad();
     keys.clear();
+    clearTurn();
     controls.controllerDirection = null;
     if (controls.controllerIndex !== null) {
       waitForNeutral = true;
@@ -349,7 +367,7 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
       hold(padButtons.find(button=>button.dataset.d===dir));
     });
     for(const event of ['pointercancel','lostpointercapture','pointerup'])
-      b.addEventListener(event,e=>{if(e.pointerId===thumb)releasePad();});
+      b.addEventListener(event,e=>{if(e.pointerId===thumb){releasePad();if(event!=='pointerup')clearTurn();}});
   }
 
   function setAuto(v) {
@@ -432,6 +450,24 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
     basics.$('backToMaze').click();
   };
 
+  function stickLook(value) {
+    const a=Math.abs(value);
+    return a<=0.2?0:Math.sign(value)*Math.min(1,(a-0.2)/0.8)**1.5;
+  }
+  function gamepadLook(x,y,dt) {
+    if (session.chase && !controls.arcade) {
+      session.chaseYaw -= x * dt * 2.25;
+      session.chasePitch = THREE.MathUtils.clamp(session.chasePitch + y * dt * 1.6, 0.08, 1.48);
+    } else if (!controls.arcade) {
+      session.orbitYaw -= x * dt * 1.6;
+      session.orbitPitch = THREE.MathUtils.clamp(session.orbitPitch+y*dt*1.4,-1.05,1.05);
+      session.orbitIdle=3.2;
+    }
+  }
+  function recenterLook() {
+    if(session.chase){session.chaseYaw=0;session.chasePitch=0.88;session.chasePanX=0;session.chasePanY=0;}
+    else {session.orbitYaw=0;session.orbitPitch=0;session.orbitIdle=0;}
+  }
   const cvs = graphics.renderer.domElement;
   cvs.addEventListener('contextmenu', e => e.preventDefault());
   cvs.addEventListener('dblclick', () => {
@@ -498,5 +534,5 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
   cvs.addEventListener('pointerup', endPtr);
   cvs.addEventListener('pointercancel', endPtr);
 
-  Object.assign(controls, { keys, clearTurn, pausePanel, resultsPanel, syncControls, pollGamepad, syncStone, setCamera, setAuto, resetSteering, activePtrs });
+  Object.assign(controls, { keys, clearTurn, takeWalkTurn, pausePanel, resultsPanel, syncControls, pollGamepad, syncStone, setCamera, setAuto, resetSteering, activePtrs });
 }

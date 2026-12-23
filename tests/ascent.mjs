@@ -2,7 +2,7 @@ import {build} from 'esbuild';
 import fs from 'node:fs';
 const $all={}, listeners={};
 function item(){
- const x={add(){},showModal(){this.open=true},close(){this.open=false},querySelectorAll:()=>[],querySelector:item,append(){},replaceChildren(){},children:[],setAttribute(){},blur(){},addEventListener(){},classList:{add(){},remove(){},toggle(){}},appendChild(){},prepend(){},remove(){},style:{setProperty(){}},dataset:{},getContext(){return new Proxy({createImageData:(a,b)=>({data:new Uint8ClampedArray(a*b*4)})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))})}};
+ const x={add(){},click(){this.onclick?.()},showModal(){this.open=true},close(){this.open=false},querySelectorAll:()=>[],querySelector:item,append(){},replaceChildren(){},children:[],setAttribute(){},blur(){},addEventListener(){},classList:{add(){},remove(){},toggle(){}},appendChild(){},prepend(){},remove(){},style:{setProperty(){}},dataset:{},getContext(){return new Proxy({createImageData:(a,b)=>({data:new Uint8ClampedArray(a*b*4)})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))})}};
  return x;
 }
 const html=fs.readFileSync('src/page.html','utf8');
@@ -16,6 +16,11 @@ const pads=['up','down','left','right'].map(d=>({
 }));
 document.querySelectorAll=selector=>selector==='#pad button'?pads:[];
 $all.pad.getBoundingClientRect=()=>({left:0,top:0,width:160,height:160});
+// Simulated standard-layout pad; physical hardware is a separate acceptance test.
+const controller={index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:16},()=>({pressed:false}))};
+Object.defineProperty(navigator,'getGamepads',{value:()=>[controller],configurable:true});
+document.hasFocus=()=>true;
+document.hidden=false;
 location.pathname=process.env.RIPPLE?'/ripple/':'/';
 const code='MP1-FB46C2A7';
 location.hash='#'+code;
@@ -104,7 +109,72 @@ if(process.env.RIPPLE){
   assert(s.fwd.dot(toward(171,179))<-.95);
   function toward(a,b){return planet.cells[b].dir.clone().projectOnPlane(planet.cells[a].dir).normalize();}
   assert.equal(mirror,historyBefore);
-  console.log('Trial passed: stereo forks, reflection, A/B, slide, cancel, return and save isolation');
+  // Release before the next simulation frame: exactly one step, no autopilot.
+  const keyEvent={code:{up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD'}[directionTo(179)],repeat:false,preventDefault(){}};
+  const keyDown=listeners.keydown.at(-1),keyUp=listeners.keyup.at(-1);
+  keyDown(keyEvent);keyUp(keyEvent);
+  loop.step(.05,40);
+  assert.equal(s.cur,179,'short keyboard tap reaches the next cell');
+  assert.equal(s.to,-1,'tap does not keep walking');
+  // Restore the exact test fork so each input begins with the same camera.
+  s.returnToStone(171,false);
+  s.fwd.copy(toward(171,179).negate());s.camUp.copy(s.fwd);
+  loop.step(.05,20);
+  // Determine the screen direction corresponding to the known exit, then verify
+  // touch and gamepad route one step and clear the buffered command.
+  function directionTo(next){
+    const n=planet.cells[s.cur].dir, target=toward(s.cur,next);
+    let best=null,score=-Infinity;
+    for(const d of ['up','down','left','right']){
+      g.controls.keys.add(d);const v=g.steering.inputDir(n);g.controls.keys.delete(d);
+      if(v && v.dot(target)>score){score=v.dot(target);best=d;}
+    }
+    return best;
+  }
+  const touchDir=directionTo(179),touchPad=pads.find(p=>p.dataset.d===touchDir);
+  touchPad.pointerdown(event);touchPad.pointerup(event);
+  loop.step(.05,40);
+  assert.equal(s.cur,179,'short touch tap reaches the same cell');
+  assert.equal(s.to,-1);
+  s.returnToStone(171,false);loop.step(.05,20);
+  const d=directionTo(179),idx={up:12,down:13,left:14,right:15}[d];
+  controller.buttons[idx].pressed=true;g.controls.pollGamepad(.05);
+  controller.buttons[idx].pressed=false;g.controls.pollGamepad(.05);
+  loop.step(.05,40);
+  assert.equal(s.cur,179,'short gamepad tap reaches the same cell');
+  assert.equal(s.to,-1);
+  // Right stick must look without moving or requiring a left-stick/button press.
+  const yaw=s.chaseYaw;controller.axes[2]=0.8;controller.axes[3]=0.4;
+  loop.step(.05,12);
+  assert.notEqual(s.chaseYaw,yaw);assert.equal(s.cur,179);assert.equal(s.to,-1);
+  controller.axes[2]=controller.axes[3]=0;
+  controller.buttons[11].pressed=true;loop.step(.05);
+  assert.equal(s.chaseYaw,0);assert.equal(s.chasePitch,.88);
+  controller.buttons[11].pressed=false;loop.step(.05);
+  // Buffer a new turn while crossing an edge. Once released the player
+  // completes the pending turn but must stop rather than auto-walking.
+  s.returnToStone(171,false);loop.step(.05,20);
+  const keyFor={up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD'};
+  const junction=[...planet.cells[171].open].find(k=>planet.cells[k].open.size>1);
+  assert.notEqual(junction,undefined);
+  const travel={...keyEvent,code:keyFor[directionTo(junction)]};
+  keyDown(travel);keyUp(travel);loop.step(.05,5);
+  assert.equal(s.to,junction);
+  const turnTarget=[...planet.cells[junction].open].find(k=>k!==171);
+  assert.notEqual(turnTarget,undefined);
+  const n=planet.cells[junction].dir;
+  const outward=toward(junction,turnTarget);
+  let best=null,bestScore=-Infinity;
+  for(const d of ['up','down','left','right']){
+    g.controls.keys.add(d);const v=g.steering.inputDir(n);g.controls.keys.delete(d);
+    if(v && v.dot(outward)>bestScore){best=d;bestScore=v.dot(outward);}
+  }
+  const early={...keyEvent,code:keyFor[best]};
+  keyDown(early);keyUp(early);
+  loop.step(.05,70);
+  assert.equal(s.cur,turnTarget,'released turn at next junction was buffered');
+  assert.equal(s.to,-1,'queued turn is consumed only once');
+  console.log('Trial passed: stereo forks, reflection, A/B, slide, cancel, return, save isolation, keyboard/touch/gamepad taps, look and early junction turn');
   process.exit(0);
 }
 const seed=s.seed, steps=[];
@@ -151,13 +221,13 @@ loop.step(.05,200);
 assert.deepEqual(steps,[0,1,2]);
 assert.equal(s.savedPlanet(seed).awakened,true);
 assert.equal($all.observatory.open,true);
-$all.obsClose.onclick();
+controller.buttons[1].pressed=true;g.controls.pollGamepad(.05);controller.buttons[1].pressed=false;g.controls.pollGamepad(.05);
 loop.step(.05,80);
 assert.equal(t.state,'idle');
 ascend();
 loop.step(.05,145);
 assert.equal(steps.length,3);
-$all.obsVisit.onclick();
+controller.buttons[0].pressed=true;g.controls.pollGamepad(.05);controller.buttons[0].pressed=false;g.controls.pollGamepad(.05);
 assert.notEqual(s.seed,seed);
 assert.equal(s.stage,2);
 assert.equal(gems.geodesCollected,0);
