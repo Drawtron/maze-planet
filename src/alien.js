@@ -166,7 +166,7 @@ export function initAlien({ alien, sound, planet, graphics, textures, gems, dust
 
     const head = new THREE.Group(); head.position.y = 0.12;
     head.add(sph(0.044, skinMat));
-    // Pear-shaped cranium. A broad muzzle pinches back into a short neck.
+    // Egg-shaped skull, tapered above the wreath to clear the moving stalks.
     function sculpt(profile,material){
       const shape=new THREE.LatheGeometry(profile.map(([y,w])=>new THREE.Vector2(w,y)),36);
       const pos=shape.attributes.position;
@@ -178,10 +178,12 @@ export function initAlien({ alien, sound, planet, graphics, textures, gems, dust
       return new THREE.Mesh(shape,material);
     }
     const skull=sculpt([
-      [-.018,0,0,-.01],[.003,.077,.082,-.018],[.034,.122,.113,-.014],
-      [.069,.154,.139,-.01],[.11,.17,.153,-.004],[.147,.169,.153,-.01],
-      [.18,.158,.143,-.019],[.226,.147,.135,-.027],[.267,.125,.114,-.029],
-      [.294,.096,.09,-.024],[.317,.052,.05,-.019],[.324,0,0,-.019]
+      [-.018,0,0,-.01],[-.009,.052,.055,-.012],[.012,.091,.09,-.012],
+      [.043,.124,.118,-.008],[.08,.147,.137,-.004],[.119,.159,.15,-.006],
+      [.153,.162,.154,-.01],[.185,.159,.151,-.015],[.215,.15,.143,-.02],
+      [.255,.138,.132,-.024],[.296,.122,.118,-.027],[.333,.103,.101,-.029],
+      [.364,.081,.079,-.03],[.385,.059,.058,-.031],[.399,.032,.031,-.031],
+      [.405,0,0,-.031]
     ],skinMat);
     head.add(skull);
     function oval(parent,mat,x,y,z,w,h,d){
@@ -194,17 +196,8 @@ export function initAlien({ alien, sound, planet, graphics, textures, gems, dust
     }
     const freckle=new THREE.MeshStandardMaterial({color:0x306599,roughness:0.57});
     const ivory=new THREE.MeshStandardMaterial({color:0xffefd0,roughness:0.29});
-    const fins=[];
     for(const side of [-1,1]){
       oval(head,skinMat,side*.102,.091,.084,.065,.057,.058);
-      // A folded fan catches the rim light from behind.
-      const fin=new THREE.Group();
-      fin.position.set(side*.141,.126,-.026);head.add(fin);
-      const ear=oval(fin,skinMat,side*.056,.019,0,.092,.039,.025);
-      ear.rotation.z=side*.48;
-      oval(fin,deepSkinMat,side*.06,.021,.014,.069,.023,.014).rotation.z=side*.48;
-      curve(fin,bellyMat,.006,[[0,0,.01],[side*.05,.003,.023],[side*.10,.039,.02]]);
-      fins.push(fin);
       for(const [x,y,z,r] of [[.111,.113,.138,.008],[.132,.098,.135,.006],[.14,.116,.125,.0045]])
         oval(head,freckle,x*side,y,z,r,r,r*.6);
     }
@@ -294,7 +287,7 @@ export function initAlien({ alien, sound, planet, graphics, textures, gems, dust
     rider.traverse(o => { if (o.isMesh && o !== shadowDecal && o !== powerRing) o.castShadow = true; });
     rider.userData = {
       shadowDecal, pelvisGroup, torsoGroup, neckGroup, legs, arms, head, jawGroup,
-      tongueSegs, eyestalks, fins, mouth, bag, sway, chestNode, bioNodeMat, powerRing
+      tongueSegs, eyestalks, mouth, bag, sway, chestNode, bioNodeMat, powerRing
     };
     rider.scale.setScalar(1.16 * travellerScale);
   }
@@ -390,7 +383,7 @@ export function initAlien({ alien, sound, planet, graphics, textures, gems, dust
       U.mouth.scale.y=.022;
       U.mouth.position.y=.069;
       session.staffStride={phase:0,wb:0};
-      U.fins.forEach((fin,i)=>fin.rotation.z=(i?1:-1)*(-.35*pr+.14*pe));
+
       // Mouth peacefully closed; floppy tongue completely tucked away
       U.jawGroup.rotation.x = 0;
       U.tongueSegs.forEach((seg, s) => {
@@ -519,11 +512,6 @@ export function initAlien({ alien, sound, planet, graphics, textures, gems, dust
     U.mouth.position.y=.069-.012*mouthOpen;
     U.tongueSegs[0].visible=tongueOut>.05;
     U.tongueSegs[0].scale.z=.16+.84*tongueOut;
-    U.fins.forEach((fin,i)=>{
-      const sign=i?1:-1;
-      fin.rotation.z=sign*(.11*Math.sin(time*2+i)+.21*wb*Math.cos(phase*2-.5*i)+.37*cast);
-      fin.rotation.y=sign*(.32*wb+.15*turnRate);
-    });
     U.tongueSegs.forEach((seg, s) => {
       if (s === 0) {
         seg.position.z = .061 + tongueOut*.033;
