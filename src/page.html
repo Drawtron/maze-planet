@@ -39,6 +39,16 @@
     <div id="livesBadge" aria-live="polite"><div><small>Lives</small><span id="lifeIcons" role="img" aria-label="3 lives"><i class="life"></i><i class="life"></i><i class="life"></i></span></div></div>
   </div>
 </header>
+<dialog id="entry" aria-labelledby="entryTitle" aria-describedby="entryStatus">
+  <span class="entry-orb" aria-hidden="true"></span>
+  <small>Three geodes · One world</small>
+  <h2 id="entryTitle">Enter the Maze</h2>
+  <p id="entryStatus" role="status">Listen to the planet as you find your way. Headphones recommended.</p>
+  <div class="journey-actions">
+    <button id="enterMaze" class="primary" type="button" autofocus>Enter the Maze</button>
+    <button id="enterMuted" type="button">Continue without sound</button>
+  </div>
+</dialog>
 <dialog id="pause" aria-labelledby="pauseTitle">
   <h2 id="pauseTitle">Paused</h2>
   <div id="tuning"></div>
@@ -111,6 +121,14 @@
     </section>
   </details>
   <p id="guide"></p>
+</dialog>
+<dialog id="newJourney" aria-labelledby="newJourneyTitle" aria-describedby="newJourneyText">
+  <h2 id="newJourneyTitle">A new journey?</h2>
+  <p id="newJourneyText">Leave this planet for a new maze. You can return to this one through Saves.</p>
+  <div class="journey-actions">
+    <button id="stayJourney" type="button" autofocus>Stay here</button>
+    <button id="startJourney" class="primary" type="button">Start new journey</button>
+  </div>
 </dialog>
 <dialog id="results" aria-labelledby="resultTitle">
   <h2 id="resultTitle">Run complete</h2>

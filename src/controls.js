@@ -8,10 +8,15 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
   controls.previousCell = -1;
   controls.requested = null;
   controls.running = false;
-  let queuedButton = null, pendingWalk = null;
+  let queuedButton = null, pendingWalk = null, pendingCells = 0;
   function takeWalkTurn(normal) {
     const pending = pendingWalk; pendingWalk = null;
     return pending?.projectOnPlane(normal).normalize() || null;
+  }
+  // A queued turn that had no exit at this cell waits for the next junction, for two cells at most.
+  function keepWalkTurn(dir) {
+    if (pendingWalk || ++pendingCells > 2) { pendingCells = 0; return; }
+    pendingWalk = dir;
   }
   function clearTurn() {
     controls.requested = null;
@@ -25,6 +30,60 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
   // Standard gamepad button indices. Keep analog input separate from keyboard holds.
   const pausePanel = basics.$('pause');
   const resultsPanel = basics.$('results');
+  const entryPanel = basics.$('entry'), journeyPanel = basics.$('newJourney');
+  const entryStatus = basics.$('entryStatus');
+  const enterButton = basics.$('enterMaze');
+  let activating = false;
+
+  function finishEntry() {
+    entryPanel.close();
+    clearTurn();
+    keys.clear();
+    controls.controllerDirection = null;
+    waitForNeutral = controls.controllerIndex !== null;
+    syncControls();
+  }
+  function showEntry() {
+    // Test harnesses exercise the game independently of browser permission.
+    if (!__BENCHMARK__) entryPanel.showModal();
+  }
+  enterButton.onclick = async () => {
+    if (activating || !entryPanel.open) return;
+    activating = true;
+    entryStatus.textContent = 'Listening for the planet…';
+    let ok = false;
+    try { ok = await sound.AudioEngine.activateFromGesture(); }
+    catch (_) { /* Keep the entry dialog open and explain the fallback. */ }
+    activating = false;
+    if (!entryPanel.open) return;
+    if (ok) finishEntry();
+    else entryStatus.textContent = 'Audio needs a click or tap in this browser. Try again, or continue without sound.';
+  };
+  basics.$('enterMuted').onclick = () => {
+    sound.AudioEngine.setEnabled(false);
+    finishEntry();
+  };
+  entryPanel.oncancel = event => {
+    event.preventDefault();
+    entryStatus.textContent = 'Choose Enter the Maze or Continue without sound.';
+  };
+
+  function cancelJourney() {
+    journeyPanel.close();
+    basics.$('bNew').focus();
+    controls.controllerDirection = null;
+    waitForNeutral = controls.controllerIndex !== null;
+  }
+  journeyPanel.oncancel = event => { event.preventDefault(); cancelJourney(); };
+  basics.$('stayJourney').onclick = cancelJourney;
+  basics.$('startJourney').onclick = () => {
+    journeyPanel.close();
+    sound.AudioEngine.init();
+    togglePause();
+    chosenBloomTier = null;
+    session.newMaze(1, observatory.freshWorld(), null);
+  };
+
   controls.controllerIndex = null;
   controls.controllerDirection = null;
   controls.previousButtons = 0;
@@ -97,7 +156,7 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
   }
 
   function togglePause() {
-    if (resultsPanel.open || (!pausePanel.open && session.celebrate > 0)) return;
+    if (entryPanel.open || journeyPanel.open || resultsPanel.open || (!pausePanel.open && session.celebrate > 0)) return;
     releasePad();
     keys.clear();
     clearTurn();
@@ -148,7 +207,7 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
   basics.$('pauseMode').onclick = () => { togglePause(); basics.$('bMode').click(); };
   addEventListener('pointerdown', () => {
     setControllerInput(false);
-    sound.AudioEngine.init();
+    if (!entryPanel.open) sound.AudioEngine.init();
   }, true);
 
   function padDirection(x, y, buttons, previous) {
@@ -186,7 +245,7 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
   }
 
   function controllerLost() {
-    const wasPlaying = usingController && !pausePanel.open && !resultsPanel.open;
+    const wasPlaying = usingController && !entryPanel.open && !journeyPanel.open && !pausePanel.open && !resultsPanel.open;
     controls.controllerIndex = controls.controllerDirection = null;
     controls.previousButtons = 0;
     usingController = false;
@@ -237,7 +296,16 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
     controls.controllerDirection = direction;
     if (pressed || changed || lookX || lookY) {
       setControllerInput(true);
-      sound.AudioEngine.init();
+      if (!entryPanel.open) sound.AudioEngine.init();
+    }
+    const frontPanel = entryPanel.open ? entryPanel : journeyPanel.open ? journeyPanel : null;
+    if (frontPanel) {
+      if (frontPanel === journeyPanel && (pressed & (2 | (1 << 9)))) cancelJourney();
+      else if (pressed & 1) {
+        const focused = document.activeElement;
+        if (frontPanel.contains(focused) && focused.matches('button')) focused.click();
+      } else if (changed) moveMenuFocus(frontPanel, direction);
+      return;
     }
     if (observatory.panel?.open) {
       if (pressed & 2) observatory.close();
@@ -293,8 +361,12 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
       // One deliberately queued direction, consumed at the next cell only.
       const b = graphics.camera.matrixWorld.elements;
       const vertical = direction === 'up' || direction === 'down';
-      pendingWalk = vertical ? basics.V(b[4]-b[8],b[5]-b[9],b[6]-b[10]) : basics.V(b[0],b[1],b[2]);
-      if (direction === 'left' || direction === 'down') pendingWalk.negate();
+      const wanted = vertical ? basics.V(b[4]-b[8],b[5]-b[9],b[6]-b[10]) : basics.V(b[0],b[1],b[2]);
+      if (direction === 'left' || direction === 'down') wanted.negate();
+      // A stick or a thumb slides back to forward after an early turn; keep the turn.
+      const ahead = session.to >= 0 && wanted.clone().projectOnPlane(session.nrm).normalize().dot(session.fwd) > 0.7;
+      if (pendingWalk && ahead) return;
+      pendingWalk = wanted; pendingCells = 0;
       return;
     }
     // Store the tap in the camera frame at press time, even if released before arrival.
@@ -310,6 +382,7 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
   }
   const KM = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
   addEventListener('keydown', e => {
+    if (entryPanel.open || journeyPanel.open) return;
     sound.AudioEngine.init();
     setControllerInput(false);
     if (!window.__mazeBooted || resultsPanel.open) return;
@@ -337,7 +410,7 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
     controls.controllerDirection = null;
     if (controls.controllerIndex !== null) {
       waitForNeutral = true;
-      if (usingController && !pausePanel.open && !resultsPanel.open) togglePause();
+      if (usingController && !entryPanel.open && !journeyPanel.open && !pausePanel.open && !resultsPanel.open) togglePause();
     }
   });
 
@@ -428,9 +501,10 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
     syncStone();
   };
   basics.$('bNew').onclick = () => {
-    if (!confirm('Start a fresh maze? You can return to this one through Saves.')) return;
-    sound.AudioEngine.init(); togglePause(); chosenBloomTier = null;
-    session.newMaze(1, observatory.freshWorld(), null);
+    if (!pausePanel.open || journeyPanel.open) return;
+    journeyPanel.showModal();
+    controls.controllerDirection = null;
+    waitForNeutral = controls.controllerIndex !== null;
   };
   basics.$('retry').onclick = () => {
     basics.$('results').close();
@@ -534,5 +608,5 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
   cvs.addEventListener('pointerup', endPtr);
   cvs.addEventListener('pointercancel', endPtr);
 
-  Object.assign(controls, { keys, clearTurn, takeWalkTurn, pausePanel, resultsPanel, syncControls, pollGamepad, syncStone, setCamera, setAuto, resetSteering, activePtrs });
+  Object.assign(controls, { keys, clearTurn, takeWalkTurn, keepWalkTurn, pausePanel, resultsPanel, entryPanel, journeyPanel, showEntry, syncControls, pollGamepad, syncStone, setCamera, setAuto, resetSteering, activePtrs });
 }

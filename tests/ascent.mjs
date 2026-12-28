@@ -31,6 +31,12 @@ return {contents:s,loader:'js'}
 })}}]});
 eval(r.outputFiles[0].text);
 await globalThis.boot;
+assert.equal($all.entry.open,true);
+const originalActivation=g.sound.AudioEngine.activateFromGesture;
+g.sound.AudioEngine.activateFromGesture=async()=>true;
+await $all.enterMaze.onclick();
+assert.equal($all.entry.open,false);
+g.sound.AudioEngine.activateFromGesture=originalActivation;
 const {session:s,gems,loop,planet,scoring}=globalThis.g;
 const t=s.temple;
 assert.equal(s.hasStaff,true);
@@ -48,7 +54,9 @@ if(process.env.RIPPLE){
   assert.equal(s.cur,171);
   const historyBefore=mirror;
   const rig=g.alien.rider.userData;
-  assert.equal(rig.fins.length,2);
+  assert.equal(rig.eyestalks.length,2);
+  assert.equal('fins' in rig,false);
+  assert.deepEqual(rig.eyestalks.map(e=>e.basePiv.position.toArray()),[[-.064,.248,.015],[.064,.248,.015]]);
   assert.equal(rig.tongueSegs[0].visible,false);
   const checkPose=()=>{
     g.alien.rider.updateWorldMatrix(true,true);

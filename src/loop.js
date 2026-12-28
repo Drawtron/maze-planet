@@ -31,7 +31,7 @@ export function initLoop({ loop, sound, basics, planet, graphics, landscape, fau
     try {
       const dt = Math.min(Math.max(0, rawDt), 0.05);
       controls.pollGamepad(dt);
-      if (controls.resultsPanel.open || controls.pausePanel.open || observatory?.panel?.open) {
+      if (controls.entryPanel.open || controls.journeyPanel.open || controls.resultsPanel.open || controls.pausePanel.open || observatory?.panel?.open) {
         sound.AudioEngine.quiet();
         return;
       }
@@ -132,6 +132,7 @@ export function initLoop({ loop, sound, basics, planet, graphics, landscape, fau
         document.getElementById('launch').remove();
         document.body.classList.add('ready');
         window.__mazeBooted = true;
+        controls.showEntry();
       }
     } catch (err) {
       basics.showErr('Render error: ' + err.message);

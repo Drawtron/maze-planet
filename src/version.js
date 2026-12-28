@@ -1,4 +1,4 @@
 export const BUILD = {
-  version: '9.1F',
-  note: '9.1F · Control pass'
+  version: '9.1H',
+  note: '9.1H · Enter the maze'
 };

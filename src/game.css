@@ -122,6 +122,14 @@ dialog{text-align:center;padding:24px;width:min(390px,94vw);max-height:91dvh;ove
 dialog::backdrop{background:#08041b99;backdrop-filter:blur(4px)}
 dialog h2{margin:0 0 14px;font-size:26px}
 dialog p{margin:12px 0 18px;color:#e1d4ff}
+#entry{width:min(440px,94vw);padding:clamp(20px,5vh,36px);border-color:#b8b1ef8c;background:linear-gradient(155deg,#201b44f2,#08091af5)}
+#entry::backdrop{background:radial-gradient(ellipse at 50% 40%,#0a08283b,#060410c7)}
+#entry .entry-orb{display:block;margin:0 auto 18px;width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 32% 25%,#efffff,#99dce9 20%,#7567d3 52%,#211b52 82%);box-shadow:0 0 30px #817cf18a,0 0 70px #6764cb33}
+#entry h2{font-size:clamp(28px,5vw,38px);margin:8px 0 0}
+#entry p{min-height:3em}
+.journey-actions{display:grid;gap:10px}
+.journey-actions button{min-height:48px}
+
 #finalScore{display:block;line-height:1.1;font-size:46px;color:var(--ice)}
 #controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #controls button{padding:0 6px}

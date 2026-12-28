@@ -20,6 +20,16 @@ async function run(){
  await p.context().setOffline(true);
  await p.goto(require('node:url').pathToFileURL(require('node:path').resolve('dist/index.html')).href);
  await p.waitForSelector('canvas',{timeout:8000});
+ await p.waitForSelector('#entry[open]',{timeout:8000});
+ await p.screenshot({path:'artifacts/entry.png'});
+ await p.click('#enterMaze');
+ await p.waitForSelector('#entry[open]',{state:'hidden',timeout:5000});
+ await p.click('#bMenu');
+ await p.click('#bNew');
+ check('in-game new journey confirmation',await p.locator('#newJourney[open]').isVisible());
+ await p.click('#stayJourney');
+ check('cancel keeps pause open',await p.locator('#pause[open]').isVisible());
+ await p.click('#resume');
  await p.evaluate(()=>document.fonts.ready);
  check('offline release',await p.evaluate(()=>window.__mazeBooted && !window.qa && !document.querySelector('#err').offsetWidth && document.fonts.check('600 21px Fredoka')));
  await p.screenshot({path:'artifacts/offline.png'});

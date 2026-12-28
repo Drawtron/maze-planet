@@ -451,6 +451,22 @@ export function initSound({ sound, basics }) {
       } catch (_) {}
     }
 
+    // The input gesture starts/resumes Web Audio synchronously; check its real
+    // state afterwards instead of claiming that an enabled toggle means sound.
+    function activationState() {
+      if (!enabled) return 'muted';
+      return started && ctx?.state === 'running' ? 'running' : 'unavailable';
+    }
+    async function activateFromGesture() {
+      setEnabled(true);
+      if (activationState() === 'running') return true;
+      if (!started || !ctx) return false;
+      // Autoplay-denied resume promises can remain pending. Never trap entry.
+      try {
+        await Promise.race([ctx.resume(), new Promise(resolve => setTimeout(resolve, 1000))]);
+      } catch (_) {}
+      return activationState() === 'running';
+    }
     function setEnabled(v) {
       enabled = v;
       if (voice) {
@@ -807,7 +823,7 @@ export function initSound({ sound, basics }) {
     }
 
     const motion=moving=>ambient?.motion(moving);
-    return { seatGeode, audioTime: () => ctx ? ctx.currentTime : 0, motion, terrain, showLocation, stopPreview, configure, settings:()=>settings, brace, dogCue, setSeeking, call, awaken, glow, init, tune, perform, quiet, setVolume, volume:()=>volume, playStone, setEnabled, isEnabled: () => enabled, playFootstep, playTerrain, playSonarPing, playEruptionRumble, playBeaconChime, playGeodeChime, playPellet, playEatAlien, playLoseLife, playEnemyWake, playFrontResponse, playLocalResonance, surveyPhrase, playSurveyResolution, updateAmbience };
+    return { seatGeode, audioTime: () => ctx ? ctx.currentTime : 0, motion, terrain, showLocation, stopPreview, configure, settings:()=>settings, brace, dogCue, setSeeking, call, awaken, glow, init, activationState, activateFromGesture, tune, perform, quiet, setVolume, volume:()=>volume, playStone, setEnabled, isEnabled: () => enabled, playFootstep, playTerrain, playSonarPing, playEruptionRumble, playBeaconChime, playGeodeChime, playPellet, playEatAlien, playLoseLife, playEnemyWake, playFrontResponse, playLocalResonance, surveyPhrase, playSurveyResolution, updateAmbience };
   })();
 
   Object.assign(sound, { AudioEngine });
