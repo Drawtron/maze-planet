@@ -108,6 +108,7 @@ export function initLoop({ loop, sound, basics, planet, graphics, landscape, fau
 
       const volcProx = Math.max(0, 1 - session.nrm.angleTo(planet.volcDir) / 0.95);
       alien.animateAlien(dt, time, moving, turnRate, speedMult, bounceMult, h, xAxis, volcProx);
+      session.grove.update(dt,time);
       session.crystal.update(dt,time);
       view.updateView(dt, moving, turnRate);
       daylight.updateLighting(dt, time, volcProx);

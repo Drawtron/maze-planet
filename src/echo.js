@@ -162,6 +162,7 @@ export function createEcho({graphics,basics,planet,session,gems,landscape}){
       energy=Math.max(energy,0.8*Math.max(0,1-t/0.26));
       if(basics.reduce){
         const fade=0.8*(1-THREE.MathUtils.smoothstep(t,0.78,1.4));
+        if(t<.09)for(let i=1;i<=9;i++)session.grove?.excite(sample(path,Math.min(distance,2)*i/10,point));
         for(let i=1;i<=9;i++)dot(sample(path,Math.min(distance,2)*i/10,point),0.24,hue,fade);
         continue;
       }
@@ -171,6 +172,7 @@ export function createEcho({graphics,basics,planet,session,gems,landscape}){
       const head=front*distance;
       const fade=1-THREE.MathUtils.smoothstep(front,0.88,1.62);
       const pos=sample(path,Math.min(distance,head),point);
+      if(front<=1)session.grove?.excite(pos);
       dot(pos,0.53,hue,fade*0.86);
       dot(pos,0.15,white,fade);
       for(let i=0;i<54;i++){

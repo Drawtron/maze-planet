@@ -21,7 +21,7 @@ const controller={index:0,connected:true,mapping:'standard',axes:[0,0,0,0],butto
 Object.defineProperty(navigator,'getGamepads',{value:()=>[controller],configurable:true});
 document.hasFocus=()=>true;
 document.hidden=false;
-location.pathname=process.env.RIPPLE?'/ripple/':'/';
+location.pathname=process.env.GROVE?'/grove/':process.env.RIPPLE?'/ripple/':'/';
 const code='MP1-FB46C2A7';
 location.hash='#'+code;
 let mirror=process.env.FRESH ? null : JSON.stringify({version:1,revision:1,active:code,player:{staff:false,best:0,sound:true,night:false,first:code},planets:{[code]:{cell:348,goal:12,flags:5,clears:0,geodes:[]}}});globalThis.localStorage={getItem:()=>mirror,setItem:(key,value)=>{mirror=value}};
@@ -39,6 +39,51 @@ assert.equal($all.entry.open,false);
 g.sound.AudioEngine.activateFromGesture=originalActivation;
 const {session:s,gems,loop,planet,scoring}=globalThis.g;
 const t=s.temple;
+if(process.env.GROVE){
+  const before=mirror, grove=s.grove;
+  assert(s.previewIntro);
+  assert.deepEqual(grove.cells,[281,289,297,298]);
+  assert.equal(planet.cells[298].open.size,4);
+  let rustles=0;
+  g.sound.AudioEngine.rustle=(pan,distance)=>{assert(Number.isFinite(pan+distance));rustles++;};
+  loop.step(.05,25);
+  assert(grove.root.visible&&grove.focus>.9);
+  const camera=g.graphics.camera;
+  const onScreen=p=>{const v=p.clone().project(camera);return Math.abs(v.x)<1&&Math.abs(v.y)<1&&v.z<1;};
+  assert(onScreen(s.pos)&&onScreen(grove.bugs[0].p));
+  console.log('First view',grove.beds.filter(b=>onScreen(b.p)).length,'beds in frame');
+  const lit=new Set();
+  $all.bPing.onclick();
+  for(let i=0;i<34;i++){
+    loop.step(.05);
+    for(const b of grove.beds)if(b.glow>0)lit.add(b);
+  }
+  console.log('Illuminated',lit.size,'of',grove.beds.length);
+  assert(lit.size>grove.beds.length*.85);
+  loop.step(.05,40);
+  assert(grove.beds.every(b=>!b.glow));
+  let flight=0,brush=0;
+  for(const cell of grove.cells.slice(1)){
+    assert(planet.cells[s.cur].open.has(cell));
+    s.to=cell;
+    for(let i=0;i<35&&s.cur!==cell;i++){
+      loop.step(.05);
+      flight=Math.max(flight,...grove.bugs.map(b=>b.flight));
+      brush=Math.max(brush,...grove.beds.map(b=>b.bend));
+      assert(grove.root.children.every(m=>m.instanceMatrix.array.every(Number.isFinite)));
+    }
+    assert.equal(s.cur,cell);
+  }
+  loop.step(.05,22);assert(grove.focus<.08);
+  assert(flight>.7&&brush>.45&&rustles>0);
+  assert(!$all.err.textContent,$all.err.textContent);
+  s.returnToStone(s.temple.approachCell,false);
+  loop.step(.05,45);
+  assert(!grove.root.visible&&grove.focus<.02);
+  s.checkpoint(s.cur);assert.equal(mirror,before);
+  console.log('Grove passed: ping, wingbeats, brush, camera release, save isolation');
+  process.exit(0);
+}
 if(process.env.IDLES){
   const {createIdles}=await import('../src/idles.js');
   const idle=createIdles(()=>.37), seen=[];

@@ -1,3 +1,4 @@
+import {createGrove} from './grove.js';
 import {createCrystal} from './crystal.js';
 import { createTrail } from './trail.js';
 import { createMemory } from './memory.js';
@@ -11,7 +12,9 @@ export function initSession(game) {
   const { session, sound, tracks, basics, planet, shaders, landscape, minerals, fauna, beacon, gems, hud, scoring, dust, pursuit, atmosphere, eruption, controls, daylight } = game;
   session.gameMode = 'exploration';
   session.rippleTrial = ['/ripple','/ripple/','/ripple/index.html'].includes(location.pathname);
-  session.seed = session.rippleTrial ? 0xb59505a1 : (parseCode(location.hash.slice(1)) ?? freshSeed());
+  session.groveTrial=/^\/grove(?:\/index\.html|\/)?$/.test(location.pathname);
+  session.grove=createGrove(game);
+  session.seed = session.groveTrial ? 0x9c42feb3 : session.rippleTrial ? 0xb59505a1 : (parseCode(location.hash.slice(1)) ?? freshSeed());
   // ---------- state & camera orbit ----------
   let terrain, props, savedChase = false;
   const stone = createStone(landscape, basics);
@@ -107,6 +110,7 @@ export function initSession(game) {
     const spawn = stream('spawn');
     do session.cur = Math.floor(spawn() * planet.cells.length); while (planet.blocked.has(session.cur));
     scoring.startCell = session.cur;
+    session.grove.place(session.cur,stream('grove'));
     session.to = -1; session.t = 0; session.orbitYaw = 0; session.orbitPitch = 0; session.orbitIdle = 0;
     session.chaseYaw = 0; session.chasePitch = 0.88; session.chaseDist = 4.75; session.chasePanX = 0; session.chasePanY = 0;
     scoring.geodePowerTimer = 0; scoring.invulnTimer = 0; scoring.hitShake = 0; scoring.lives = 3;

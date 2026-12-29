@@ -1,4 +1,4 @@
 export const BUILD = {
-  version: '9.1I',
-  note: '9.1I · Idle moments'
+  version: '9.1J',
+  note: '9.1J · The living corridor'
 };

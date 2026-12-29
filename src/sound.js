@@ -567,6 +567,26 @@ export function initSound({ sound, basics }) {
       }
     }
 
+    // Quiet, unpitched wingbeats and leaf brushes follow the camera's stereo field.
+    function rustle(pan,distance,wings){
+      if(!enabled||!started||!volume||ctx?.state!=='running'||!noiseBuf)return;
+      const now=ctx.currentTime,src=ctx.createBufferSource(),filter=ctx.createBiquadFilter();
+      const env=ctx.createGain(),side=ctx.createStereoPanner?.() ?? ctx.createGain();
+      src.buffer=noiseBuf;
+      if(side.pan)side.pan.value=Math.max(-.92,Math.min(.92,pan));
+      filter.type='bandpass';filter.Q.value=wings?2.4:.94;
+      filter.frequency.setValueAtTime(wings?3250:1800,now);
+      filter.frequency.exponentialRampToValueAtTime(wings?1650:810,now+.24);
+      env.gain.setValueAtTime(0,now);
+      for(let i=0;i<(wings?3:1);i++){
+        const t=now+i*.068;
+        env.gain.linearRampToValueAtTime((wings ? .058 : .034)/(1+distance+i*.55),t+.011);
+        env.gain.exponentialRampToValueAtTime(.0001,t+(wings ? .064 : .22));
+      }
+      src.connect(filter).connect(env).connect(side).connect(stage());
+      src.start(now,0,.27);
+    }
+
     function playTerrain(kind,degree,bloom=false) {
       if (!enabled || !started || ctx.state!=='running') return;
       const now=ctx.currentTime, response=grid(now+0.09);
@@ -823,7 +843,7 @@ export function initSound({ sound, basics }) {
     }
 
     const motion=moving=>ambient?.motion(moving);
-    return { seatGeode, audioTime: () => ctx ? ctx.currentTime : 0, motion, terrain, showLocation, stopPreview, configure, settings:()=>settings, brace, dogCue, setSeeking, call, awaken, glow, init, activationState, activateFromGesture, tune, perform, quiet, setVolume, volume:()=>volume, playStone, setEnabled, isEnabled: () => enabled, playFootstep, playTerrain, playSonarPing, playEruptionRumble, playBeaconChime, playGeodeChime, playPellet, playEatAlien, playLoseLife, playEnemyWake, playFrontResponse, playLocalResonance, surveyPhrase, playSurveyResolution, updateAmbience };
+    return { rustle, seatGeode, audioTime: () => ctx ? ctx.currentTime : 0, motion, terrain, showLocation, stopPreview, configure, settings:()=>settings, brace, dogCue, setSeeking, call, awaken, glow, init, activationState, activateFromGesture, tune, perform, quiet, setVolume, volume:()=>volume, playStone, setEnabled, isEnabled: () => enabled, playFootstep, playTerrain, playSonarPing, playEruptionRumble, playBeaconChime, playGeodeChime, playPellet, playEatAlien, playLoseLife, playEnemyWake, playFrontResponse, playLocalResonance, surveyPhrase, playSurveyResolution, updateAmbience };
   })();
 
   Object.assign(sound, { AudioEngine });

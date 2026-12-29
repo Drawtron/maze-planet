@@ -54,14 +54,19 @@ export function initView({ view, basics, graphics, shaders, scoring, pursuit, se
       session.chaseBank = 0;
     } else if (session.chase) {
       const reveal = THREE.MathUtils.smoothstep(session.reveal, 0.55, 2);
-      const dist = session.chaseDist * (graphics.camera.aspect < 0.65 ? 1.12 : 1);
+      // Blend back to manual framing as the player pans, orbits or zooms.
+      const offset=Math.abs(session.chaseYaw)+Math.abs(session.chasePitch-.88)+
+        Math.abs(session.chaseDist-4.75)*.36+Math.abs(session.chasePanX)+Math.abs(session.chasePanY);
+      const close=session.grove.focus*(1-THREE.MathUtils.smoothstep(offset,0,.42));
+      const pitch=session.chasePitch-.22*close;
+      const dist = (session.chaseDist-.88*close) * (graphics.camera.aspect < 0.65 ? 1.12 : 1);
       // Full spherical orbit around the traveller: 360° yaw, ground-skimming to overhead pitch
       const viewFwd = tmpRight.copy(session.fwd).applyAxisAngle(session.nrm, session.chaseYaw).normalize();
       const viewRight = tmpBankUp.crossVectors(viewFwd, session.nrm).normalize();
-      const elev = Math.max(0.28, Math.sin(session.chasePitch) * dist);
-      const back = Math.cos(session.chasePitch) * dist;
+      const elev = Math.max(0.28, Math.sin(pitch) * dist);
+      const back = Math.cos(pitch) * dist;
       const customAngle = Math.abs(session.chaseYaw) > 0.04 || Math.abs(session.chasePitch - 0.88) > 0.06 || Math.abs(session.chasePanX) > 0.02 || Math.abs(session.chasePanY) > 0.02;
-      const lead = customAngle ? 0.35 : 1.45;
+      const lead = customAngle ? 0.35 : 1.45-.47*close;
       tmpLook.copy(session.pos)
         .addScaledVector(session.nrm, 0.55 + session.chasePanY)
         .addScaledVector(viewFwd, lead)

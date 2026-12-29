@@ -69,7 +69,7 @@ export async function initSaves({session, basics, planet, gems, scoring, sound, 
     return data;
   }
 
-  session.previewIntro=session.rippleTrial;
+  session.previewIntro=session.rippleTrial || session.groveTrial;
   const {db, current, previous} = session.previewIntro ? {} : await openStore().catch(() => ({}));
   let mirror = null, local = true;
   try { if(!session.previewIntro) mirror = localStorage.getItem(KEY); } catch { local = false; }
