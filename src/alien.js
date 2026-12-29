@@ -1,3 +1,4 @@
+import {createIdles,makeWashTongue,gesture} from './idles.js';
 import {createGait} from './gait.js';
 import {dressTraveller, travellerScale} from './traveller.js';
 import * as THREE from 'three';
@@ -232,6 +233,7 @@ export function initAlien({ alien, sound, planet, graphics, textures, gems, dust
       tParent = piv;
     }
     head.add(jawGroup);
+    const wash=makeWashTongue(head,tongueMat);
 
     // TWO Long Organic Articulated Eyestalks (2 segments + fleshy eye-socket + glossy eyeball + blinking eyelids)
     const eyestalks = [-0.064, 0.064].map(x => {
@@ -287,13 +289,14 @@ export function initAlien({ alien, sound, planet, graphics, textures, gems, dust
     rider.traverse(o => { if (o.isMesh && o !== shadowDecal && o !== powerRing) o.castShadow = true; });
     rider.userData = {
       shadowDecal, pelvisGroup, torsoGroup, neckGroup, legs, arms, head, jawGroup,
-      tongueSegs, eyestalks, mouth, bag, sway, chestNode, bioNodeMat, powerRing
+      tongueSegs, eyestalks, wash, mouth, bag, sway, chestNode, bioNodeMat, powerRing
     };
     rider.scale.setScalar(1.16 * travellerScale);
   }
   graphics.scene.add(rider);
 
   const gait=createGait(rider,session,landscape,sound,tracks,planet);
+  const nextIdle=createIdles();
   let phase = 0, walkBlend = 0, blinkTimer = 2.4, blinkProg = 0, prevSinPhase = 0, idleTime = 0;
   function animateAlien(dt, time, moving, turnRate, speedMult, bounceMult, h, xAxis, volcProx) {
     // Organic Alien Animation
@@ -302,6 +305,12 @@ export function initAlien({ alien, sound, planet, graphics, textures, gems, dust
 
     // Reverent Sanctuary Pose inside the Observatory Temple (Solemn Stair Ascent -> Reverence -> Prayer -> Telescope)
     const rev = session.temple?.reverence || 0;
+    U.wash.mesh.visible=false;
+    for(const e of U.eyestalks)e.eyeHead.rotation.x=0;
+    const cast=session.gameMode==='exploration' ? beacon.echo.energy : 0;
+    const action=nextIdle(dt,!moving && Math.abs(turnRate)<.05 && rev<=.01 &&
+      session.temple?.state==='idle' && !session.discovering && session.celebrate<=0 &&
+      session.geodeCelebrate<=0 && cast<.01 && dust.pickupAge>=1);
     if (rev > 0.01) {
       gait.reset();
       const cl = session.temple.climb || 0;
@@ -502,11 +511,9 @@ export function initAlien({ alien, sound, planet, graphics, textures, gems, dust
     U.head.rotation.y = Math.sin(time * 0.75) * 0.34 * idleB + cP * 0.12 * wb + volcGlanceY + seekGlance;
 
     // Expressive hinged jaw & 4-segment floppy tongue physics
-    const cast=session.gameMode==='exploration' ? beacon.echo.energy : 0;
-    const idleLick=idleB*Math.max(0,Math.sin(time*1.12)-.95)/.05;
     const gulp = dust.pickupAge < 1 ? Math.sin(dust.pickupAge * Math.PI) : 0;
-    const tongueOut=Math.min(1,wb*.8+gCelB+celB+idleLick*.8);
-    const mouthOpen=Math.min(1,.08+wb*.55+gCelB*.85+idleLick*.36+gulp*.7+cast*.45);
+    const tongueOut=Math.min(1,wb*.8+gCelB+celB);
+    const mouthOpen=Math.min(1,.08+wb*.55+gCelB*.85+gulp*.7+cast*.45);
     U.jawGroup.rotation.x=mouthOpen*.33;
     U.mouth.scale.y=.031+.018*mouthOpen;
     U.mouth.position.y=.069-.012*mouthOpen;
@@ -517,11 +524,11 @@ export function initAlien({ alien, sound, planet, graphics, textures, gems, dust
         seg.position.z = .061 + tongueOut*.033;
         seg.position.y=.021;
         seg.rotation.x = 0.28 * tongueOut + Math.sin(phase * 2 - 0.3) * 0.18 * wb;
-        seg.rotation.y = Math.sin(phase * 1.6) * 0.36 * wb + Math.sin(time * 9) * 0.22 * idleLick + celB * Math.sin(time * 18) * 0.42;
+        seg.rotation.y = Math.sin(phase * 1.6) * 0.36 * wb + celB * Math.sin(time * 18) * 0.42;
       } else {
         const lag = s * 0.65;
-        seg.rotation.x = (0.18 + Math.sin(phase * 2.2 - lag) * 0.26) * wb + Math.sin(time * 14 - lag) * 0.24 * celB + (idleLick * 0.15 - 0.06) * idleB;
-        seg.rotation.y = Math.sin(phase * 1.6 - lag) * (0.34 + s * 0.12) * wb + Math.sin(time * 18 - lag) * 0.35 * celB + Math.sin(time * 11 - lag) * 0.25 * idleLick;
+        seg.rotation.x = (0.18 + Math.sin(phase * 2.2 - lag) * 0.26) * wb + Math.sin(time * 14 - lag) * 0.24 * celB - 0.06 * idleB;
+        seg.rotation.y = Math.sin(phase * 1.6 - lag) * (0.34 + s * 0.12) * wb + Math.sin(time * 18 - lag) * 0.35 * celB;
       }
     });
 
@@ -549,7 +556,7 @@ export function initAlien({ alien, sound, planet, graphics, textures, gems, dust
       es.upperLid.rotation.x = -(1.10+es.side*.09+surprised*.15+cast*.22)*(1-blinkAmt);
       es.lowerLid.rotation.x = (1.29+surprised*.12)*(1-blinkAmt);
     });
-
+    gesture(U,action);
   }
 
   Object.assign(alien, { rider, animateAlien, stance:gait.nextSide, resetGait:gait.reset });

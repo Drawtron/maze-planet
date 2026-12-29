@@ -39,6 +39,48 @@ assert.equal($all.entry.open,false);
 g.sound.AudioEngine.activateFromGesture=originalActivation;
 const {session:s,gems,loop,planet,scoring}=globalThis.g;
 const t=s.temple;
+if(process.env.IDLES){
+  const {createIdles}=await import('../src/idles.js');
+  const idle=createIdles(()=>.37), seen=[];
+  for(let i=0;i<1800;i++){
+    const a=idle(.1,true);
+    if(a.kind&&a.age===0)seen.push(a.kind);
+  }
+  assert.equal(new Set(seen.slice(0,4)).size,4);
+  assert(seen.every((v,i)=>v!==seen[i-1]));
+  loop.step(.05,12);
+  const rig=g.alien.rider.userData, tip=rig.wash.mesh;
+  let time=0;
+  const tick=(moving=false)=>g.alien.animateAlien(.05,time+=.05,moving,0,1,1,0,g.basics.V(1,0,0),0);
+  const waitWash=()=>{
+    for(let i=0;i<2400;i++){tick();if(tip.visible)return;}
+    assert.fail('No eye cleaning in a full idle cycle');
+  };
+  waitWash();
+  const contacted=new Set();
+  for(let i=0;i<52;i++){
+    if(tip.visible){
+      assert(!rig.tongueSegs[0].visible);
+      const p=tip.geometry.attributes.position;
+      assert(p.array.every(Number.isFinite));
+      const end=g.basics.V().fromBufferAttribute(p,p.count-1);
+      for(const e of rig.eyestalks){
+        const center=g.basics.V(0,.012,0);
+        for(const part of [e.eyeHead,e.midPiv,e.basePiv])center.applyMatrix4(part.matrix);
+        if(Math.abs(end.distanceTo(center)/e.eyeHead.scale.x-.097)<.001)contacted.add(e.side);
+      }
+    }
+    tick();
+  }
+  assert.equal(contacted.size,2);
+  assert(!tip.visible);
+  waitWash();tick(true);assert(!tip.visible);
+  waitWash();g.beacon.echo.call();tick();assert(!tip.visible);g.beacon.echo.clear();
+  waitWash();s.geodeCelebrate=.6;tick();assert(!tip.visible);
+  s.geodeCelebrate=-.001;waitWash();s.temple={state:'ascending',reverence:1,climb:.5};tick();assert(!tip.visible);
+  console.log('Idle shuffle, both eye contacts, movement, pickup and ritual interruption passed');
+  process.exit(0);
+}
 assert.equal(s.hasStaff,true);
 assert.equal(s.inPass,false);
 assert.equal(s.ledge,undefined);
