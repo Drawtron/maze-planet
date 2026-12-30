@@ -111,6 +111,11 @@ button.primary,#bMode{background:linear-gradient(#cf529f,#962777);border-color:#
 #pad [data-d=right]{grid-area:2/3}
 #pad [data-d=down]{grid-area:3/2}
 #err{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;color:white;background:#0a0519f2;z-index:99;white-space:pre-wrap}
+#bVault{position:fixed;left:50%;bottom:max(111px,24vh);transform:translateX(-50%);z-index:12;
+  background:#351533f5;color:#ffe8f5;border:1px solid #ff99cb;border-radius:24px;
+  box-shadow:0 0 19px #ff559c4a;min-height:45px;font-size:15px;padding:0 16px;white-space:nowrap}
+#bVault[hidden]{display:none}
+@media(max-width:560px){#bVault{bottom:auto;top:28%}}
 #flightHint{position:fixed;z-index:9;top:max(17%,72px);left:50%;transform:translateX(-50%);
   width:max-content;max-width:87vw;padding:5px 13px;text-align:center;pointer-events:none;
   background:#160d29c9;color:#ffeaf7;border-radius:14px;font-size:clamp(12px,1.4vw,15px)}

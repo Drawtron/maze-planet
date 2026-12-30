@@ -21,7 +21,7 @@ const controller={index:0,connected:true,mapping:'standard',axes:[0,0,0,0],butto
 Object.defineProperty(navigator,'getGamepads',{value:()=>[controller],configurable:true});
 document.hasFocus=()=>true;
 document.hidden=false;
-location.pathname=(process.env.GROVE||process.env.FLIGHT)?'/grove/':process.env.RIPPLE?'/ripple/':'/';
+location.pathname=process.env.VAULT?'/vault/':(process.env.GROVE||process.env.FLIGHT)?'/grove/':process.env.RIPPLE?'/ripple/':'/';
 const code='MP1-FB46C2A7';
 location.hash='#'+code;
 let mirror=process.env.FRESH ? null : JSON.stringify({version:1,revision:1,active:code,player:{staff:false,best:0,sound:true,night:false,first:code},planets:{[code]:{cell:348,goal:12,flags:5,clears:0,geodes:[]}}});globalThis.localStorage={getItem:()=>mirror,setItem:(key,value)=>{mirror=value}};
@@ -39,7 +39,7 @@ assert.equal($all.entry.open,false);
 g.sound.AudioEngine.activateFromGesture=originalActivation;
 const {session:s,gems,loop,planet,scoring}=globalThis.g;
 const t=s.temple;
-if(process.env.FLIGHT){
+if(process.env.FLIGHT||process.env.VAULT){
   const before=mirror,fly=s.firefly;
   const step=(next)=>{
     assert(planet.cells[s.cur].open.has(next));
@@ -53,13 +53,48 @@ if(process.env.FLIGHT){
     assert(!$all.err.textContent,$all.err.textContent);
   };
   loop.step(.05,25);
+  if(process.env.VAULT){
+    assert(s.previewIntro&&s.cur===378);
+    assert($all.bVault.hidden);
+    $all.bVault.onclick();assert(!s.vault.flying);
+    const event={pointerId:42,preventDefault(){}};
+    pads[0].pointerdown(event);
+    for(let k=0;k<60&&s.cur!==181;k++)loop.step(.05);
+    loop.step(.05,10);
+    pads[0].pointerup(event);
+    assert.equal(s.cur,181);
+    assert.equal(fly.charge,4);
+    assert.deepEqual({...s.vault.offer},{from:181,to:182,saved:15});
+    assert(!$all.bVault.hidden);
+    const route=planet.route(181,182);
+    assert(route.length>1);
+    loop.step(.05,10);
+    $all.bVault.onclick();assert(s.vault.flying);
+    assert(!s.vault.stored&&!fly.charge);
+    let high=0;
+    for(let i=0;i<22;i++){
+      loop.step(.05);
+      const pos=g.alien.rider.position;
+      if(s.vault.flying){
+        const clearance=pos.length()-g.landscape.groundPoint(pos.clone()).length();
+        high=Math.max(high,clearance);assert(clearance>-.015);
+      }
+    }
+    assert(high>1);
+    assert(!s.vault.flying&&s.cur===182&&s.to===-1&&s.memory.has(182));
+    assert.equal(s.vault.lastSaved,15);
+    assert.equal(planet.route(181,182).length,route.length);
+    assert.equal(gems.geodesCollected,0);
+    assert.equal(mirror,before);assert(!$all.err.textContent,$all.err.textContent);
+    console.log('Touch chase, vault clearance, 15-step saving, landing and save isolation passed');process.exit(0);
+  }
   step(289);assert(fly.racing);
   step(297);step(298);
   assert.equal(fly.charge,4);
   assert(fly.multiplier>1);
   loop.step(.05,120);assert.equal(fly.charge,4);
   for(const c of [297,289,281,289])step(c);
-  assert.equal(fly.charge,0);assert.equal(fly.multiplier,1);
+  assert.equal(fly.charge,0);assert.equal(fly.multiplier,1);assert(s.vault.stored);
   s.returnToStone(281,false);s.memory.reset([281]);loop.step(.05,24);
   step(289);loop.step(.05,160);
   assert(!fly.racing);step(297);step(298);assert.equal(fly.charge,0);
@@ -70,15 +105,12 @@ if(process.env.FLIGHT){
   s.returnToStone(path[0],false);loop.step(.05,25);
   for(const c of path.slice(1))step(c);
   const dead=s.cur;
-  $all.bPing.onclick();assert(fly.armed);
-  $all.bPing.onclick();assert.equal(s.cur,dead);
-  loop.step(.05,85);assert(!fly.armed);assert.equal(s.cur,dead);
-  $all.bPing.onclick();loop.step(.05,11);$all.bPing.onclick();
-  assert.equal(s.cur,path[0]);assert.equal(s.to,-1);
-  loop.step(.05,20);assert.equal(s.cur,path[0]);assert(!fly.armed);
+  $all.bPing.onclick();loop.step(.05,12);$all.bPing.onclick();
+  loop.step(.05,50);$all.bPing.onclick();
+  assert.equal(s.cur,dead);assert.equal(s.to,-1);assert.notEqual($all.bPing.textContent,'Return');
   assert.equal(mirror,before);
   assert(!$all.err.textContent,$all.err.textContent);
-  console.log('Passed: chase, four boosted crossings, expiry, guarded recall, fork stop and isolated save');
+  console.log('Passed: chase, four boosted crossings, expiry, ordinary dead-end ping and isolated save');
   process.exit(0);
 }
 if(process.env.GROVE){

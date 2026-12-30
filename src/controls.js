@@ -141,7 +141,7 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
         (isArcade ? ' Tap before an intersection to queue a turn.' : '');
     if(!isArcade){
       if(basics.isMobile && !usingController) basics.$('guide').textContent='Hold an arrow to walk. Slide between arrows or tap early to turn at the next junction. Drag the scene to look around.';
-      basics.$('guide').textContent += ' Gather three geodes. Ping at a fork. Turquoise sparks lead toward geodes, gold leads to the Observatory. Catch pink fireflies for four fast steps. At a dead end, ping twice to return to your last fork.';
+      basics.$('guide').textContent += ' Gather three geodes. Ping at a fork. Turquoise sparks lead toward geodes, gold leads to the Observatory. Catch pink fireflies for four fast steps. A caught firefly also lights a shortcut. Follow the pink arc with Vault, V or gamepad X. Vaulting spends any remaining speed.';
     }
   }
 
@@ -326,6 +326,7 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
     }
     if (pressed & (1 << 9)) { togglePause(); return; }
     if (changed) steer(direction, true);
+    if (pressed & 4) session.vault.launch();
     if (pressed & 1) beacon.triggerPing();
     if (pressed & (1 << 3)) cycleCamera();
     if (!session.temple?.active) {
@@ -397,6 +398,7 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
     else if (e.repeat) return;
     else if (__BENCHMARK__ && e.code === 'Space') { if (session.gameMode === 'exploration') setAuto(!session.auto); e.preventDefault(); }
     else if (e.code === 'KeyC') cycleCamera();
+    else if (e.code === 'KeyV') session.vault.launch();
     else if (e.code === 'KeyP') beacon.triggerPing();
     else if (e.code === 'KeyT') basics.$('bTime').click();
     else if (e.code === 'KeyM') basics.$('bSound').click();

@@ -41,7 +41,9 @@ export function initLoop({ loop, sound, basics, planet, graphics, landscape, fau
       scoring.showResults = false;
       if (session.celebrate > 0) session.celebrate -= dt;
       if (session.geodeCelebrate > 0) session.geodeCelebrate -= dt;
-      if (!controls.snapCamera && !showResults && session.to < 0 && session.celebrate <= 0) steering.pickNext();
+      const jumping=session.vault.flying;
+      session.vault.advance(dt);
+      if (!jumping && !controls.snapCamera && !showResults && session.to < 0 && session.celebrate <= 0) steering.pickNext();
 
       // Arcade geodes grant a sprint only during the power window.
       const speedMult = session.gameMode === 'exploration' ? (1 + gems.geodesCollected * 0.12)*session.firefly.multiplier : (scoring.geodePowerTimer > 0 ? 1.12 : 1);
@@ -80,6 +82,7 @@ export function initLoop({ loop, sound, basics, planet, graphics, landscape, fau
       const h = planet.heightAt(session.nrm, planet.pathDist(session.nrm));
       session.pos.copy(session.nrm).multiplyScalar(h);
 
+      session.vault.position(dt);
       let turnRate = 0;
       if (session.to >= 0) {
         const tgt = B.clone().sub(A).projectOnPlane(session.nrm).normalize();
@@ -109,13 +112,14 @@ export function initLoop({ loop, sound, basics, planet, graphics, landscape, fau
       const volcProx = Math.max(0, 1 - session.nrm.angleTo(planet.volcDir) / 0.95);
       alien.animateAlien(dt, time, moving, turnRate, speedMult, bounceMult, h, xAxis, volcProx);
       session.grove.update(dt,time);
+      session.vault.update(time);
       session.crystal.update(dt,time);
       session.firefly.update(dt,time);
       view.updateView(dt, moving, turnRate);
       daylight.updateLighting(dt, time, volcProx);
       if (session.hasStaff) beacon.updateBeacon(dt, time);
       if (session.hasStaff) eruption.updateEruption(dt, time);
-      if (session.hasStaff) gems.updateGeodes(dt, time);
+      if (session.hasStaff && !session.vault.flying) gems.updateGeodes(dt, time);
       pursuit.updateArcade(dt, time);
       if (scoring.showResults) return;
       winds.updateWind(dt, time);

@@ -1,3 +1,4 @@
+import {createVault} from './vault.js';
 import {createFirefly} from './firefly.js';
 import {createGrove} from './grove.js';
 import {createCrystal} from './crystal.js';
@@ -16,7 +17,9 @@ export function initSession(game) {
   session.groveTrial=/^\/grove(?:\/index\.html|\/)?$/.test(location.pathname);
   session.grove=createGrove(game);
   session.firefly=createFirefly(game);
-  session.seed = session.groveTrial ? 0x9c42feb3 : session.rippleTrial ? 0xb59505a1 : (parseCode(location.hash.slice(1)) ?? freshSeed());
+  session.vault=createVault(game);
+  session.vaultTrial=['/vault','/vault/','/vault/index.html'].includes(location.pathname);
+  session.seed = session.vaultTrial ? 0x37015f06 : session.groveTrial ? 0x9c42feb3 : session.rippleTrial ? 0xb59505a1 : (parseCode(location.hash.slice(1)) ?? freshSeed());
   // ---------- state & camera orbit ----------
   let terrain, props, savedChase = false;
   const stone = createStone(landscape, basics);
@@ -162,6 +165,7 @@ export function initSession(game) {
     controls.resetSteering();
     beacon.resetPing();
     session.firefly.reset();
+    session.vault.reset();
     session.crystal.cancelPickup();
     session.temple?.cancelImmediate?.();
     controls.snapCamera = true;

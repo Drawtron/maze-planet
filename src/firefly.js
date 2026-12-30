@@ -28,25 +28,19 @@ export function createFirefly({basics,planet,session,graphics,landscape,beacon,s
   sparks.frustumCulled=false;
   group.visible=sparks.visible=false;graphics.scene.add(group,sparks);
   const obj=new T.Object3D(),point=V(),normal=V(),axis=V(),right=V();
-  const button=basics.$('bPing'),label=basics.$('flightHint');
-  let race=null,charge=0,fork=-1,armed=0,guard=0,hintTime=0,first=true,won=false;
-  let tip=false,missed=-1;
+  const label=basics.$('flightHint');
+  let race=null,charge=0,hintTime=0,first=true,won=false;
+  let missed=-1;
   function hint(text,seconds){
     label.textContent=text;label.hidden=false;hintTime=seconds;
   }
-  function disarm(){
-    if(armed){button.textContent='Ping';label.hidden=true;hintTime=0;}
-    armed=guard=0;
-  }
   function reset(){
-    disarm();race=null;charge=0;fork=missed=-1;hintTime=0;
+    race=null;charge=0;missed=-1;hintTime=0;
     label.hidden=true;group.visible=sparks.visible=false;
   }
   const enabled=()=>session.hasStaff&&!session.auto&&session.gameMode==='exploration'&&!session.temple.active;
   function depart(from,next){
     if(!enabled())return;
-    disarm();
-    if(planet.cells[from].open.size>=3)fork=from;
     if(race){
       if(race.path[race.index+1]===next)return;
       race=null;
@@ -63,51 +57,23 @@ export function createFirefly({basics,planet,session,graphics,landscape,beacon,s
     const total=distances.at(-1),speed=2.65*(1+.12*session.geodeOrder.length);
     race={path,distances,total,index:0,age:0,run:total/(speed*1.23),
       limit:total/speed+(first?2.15:1.35)+(basics.isMobile ? .55 : 0)+(basics.reduce?2:0)};
-    if(first)hint('Catch the pink firefly for a burst of speed',Math.min(race.limit,3));
+    if(first)hint('Catch the pink firefly to vault a wall',Math.min(race.limit,3));
     first=false;
   }
   function arrive(cell){
     if(!enabled())return;
     if(charge)charge--;
     if(cell===missed||planet.cells[cell].open.size!==2)missed=-1;
-    if(planet.cells[cell].open.size>=3)fork=cell;
     if(race){
       if(race.path[++race.index]!==cell)race=null;
       else if(race.index===race.path.length-1){
-        race=null;charge=4;
+        race=null;charge=4;session.vault.earn();
         sound.AudioEngine.playLocalResonance(.55);
-        if(!won)hint('Tailwind for the next four passages',2.1);
+        if(!won)hint('Four fast steps · Vault when a pink arc appears',3.2);
         else label.hidden=true;
         won=true;
       }
     }
-    if(canReturn()&&!tip){
-      hint('Dead end · Ping twice to return to the fork',3.6);tip=true;
-    }
-  }
-  function canReturn(){
-    return enabled()&&session.to<0&&fork>=0&&session.cur!==fork&&planet.cells[session.cur].open.size===1;
-  }
-  function arm(){
-    if(!canReturn())return;
-    armed=4;guard=.38;button.textContent='Return';
-    hint('Ping again to return to the last fork',4);
-  }
-  function recall(){
-    if(!armed||!canReturn())return false;
-    if(guard>0||session.geodeCelebrate>.18)return true;
-    const target=fork,keep=charge;
-    const back=planet.route(target,session.cur)[0];
-    session.returnToStone(target);
-    charge=keep;
-    // Face away from the explored cul-de-sac. Never commit to a new exit.
-    const n=planet.cells[target].dir;
-    session.fwd.copy(planet.cells[back].dir).projectOnPlane(n).normalize().negate();
-    session.camUp.copy(session.fwd);
-    if(!basics.reduce)beacon.burstBeaconSparks(n.clone().multiplyScalar(planet.heightAt(n,0)),n);
-    sound.AudioEngine.playFrontResponse();
-    hint('Back at the fork',1.25);
-    return true;
   }
   function sample(d){
     const {path,distances}=race;
@@ -124,14 +90,10 @@ export function createFirefly({basics,planet,session,graphics,landscape,beacon,s
     group.visible=sparks.visible=false;
     if(!enabled()){reset();return;}
     if(hintTime>0&&(hintTime-=dt)<=0)label.hidden=true;
-    if(armed){
-      guard-=dt;
-      if(!canReturn()||armed<=dt)disarm();else armed-=dt;
-    }
     if(race&&(race.age+=dt)>race.limit){
       missed=race.path.at(-1);race=null;label.hidden=true;
     }
-    if(!race&&!charge)return;
+    if(!race&&!charge&&!session.vault.stored)return;
     const t=basics.reduce?0:time;
     sparks.visible=true;
     if(race){
@@ -155,7 +117,8 @@ export function createFirefly({basics,planet,session,graphics,landscape,beacon,s
       // Each remaining step has one ember on the staff.
       session.crystal.core.getWorldPosition(axis);
       right.crossVectors(session.nrm,session.fwd).normalize();
-      sparks.count=charge;
+      sparks.count=charge+1;
+      dot(charge,point.copy(axis).addScaledVector(session.nrm,.145),.05);
       for(let i=0;i<charge;i++){
         const a=t*3+i*Math.PI*.5;
         point.copy(axis).addScaledVector(right,.17*Math.sin(a)).addScaledVector(session.fwd,.17*Math.cos(a))
@@ -165,6 +128,6 @@ export function createFirefly({basics,planet,session,graphics,landscape,beacon,s
     }
     sparks.instanceMatrix.needsUpdate=true;
   }
-  return {depart,arrive,reset,update,recall,arm,get multiplier(){return charge&&enabled()?1.27:1;},
-    get charge(){return charge;},get racing(){return !!race;},get armed(){return armed>0;}};
+  return {depart,arrive,reset,update,hint,spend(){charge=0;race=null;label.hidden=true;},get multiplier(){return charge&&enabled()?1.27:1;},
+    get charge(){return charge;},get racing(){return !!race;}};
 }
