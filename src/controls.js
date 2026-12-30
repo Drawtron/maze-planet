@@ -141,7 +141,7 @@ export function initControls({ controls, basics, sound, planet, graphics, beacon
         (isArcade ? ' Tap before an intersection to queue a turn.' : '');
     if(!isArcade){
       if(basics.isMobile && !usingController) basics.$('guide').textContent='Hold an arrow to walk. Slide between arrows or tap early to turn at the next junction. Drag the scene to look around.';
-      basics.$('guide').textContent += ' Gather three geodes. Ping at a fork. Turquoise sparks lead toward geodes, gold leads to the Observatory.';
+      basics.$('guide').textContent += ' Gather three geodes. Ping at a fork. Turquoise sparks lead toward geodes, gold leads to the Observatory. Catch pink fireflies for four fast steps. At a dead end, ping twice to return to your last fork.';
     }
   }
 

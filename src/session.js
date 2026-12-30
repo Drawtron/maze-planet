@@ -1,3 +1,4 @@
+import {createFirefly} from './firefly.js';
 import {createGrove} from './grove.js';
 import {createCrystal} from './crystal.js';
 import { createTrail } from './trail.js';
@@ -14,6 +15,7 @@ export function initSession(game) {
   session.rippleTrial = ['/ripple','/ripple/','/ripple/index.html'].includes(location.pathname);
   session.groveTrial=/^\/grove(?:\/index\.html|\/)?$/.test(location.pathname);
   session.grove=createGrove(game);
+  session.firefly=createFirefly(game);
   session.seed = session.groveTrial ? 0x9c42feb3 : session.rippleTrial ? 0xb59505a1 : (parseCode(location.hash.slice(1)) ?? freshSeed());
   // ---------- state & camera orbit ----------
   let terrain, props, savedChase = false;
@@ -159,6 +161,7 @@ export function initSession(game) {
     controls.setAuto(false);
     controls.resetSteering();
     beacon.resetPing();
+    session.firefly.reset();
     session.crystal.cancelPickup();
     session.temple?.cancelImmediate?.();
     controls.snapCamera = true;

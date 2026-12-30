@@ -111,6 +111,10 @@ button.primary,#bMode{background:linear-gradient(#cf529f,#962777);border-color:#
 #pad [data-d=right]{grid-area:2/3}
 #pad [data-d=down]{grid-area:3/2}
 #err{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;color:white;background:#0a0519f2;z-index:99;white-space:pre-wrap}
+#flightHint{position:fixed;z-index:9;top:max(17%,72px);left:50%;transform:translateX(-50%);
+  width:max-content;max-width:87vw;padding:5px 13px;text-align:center;pointer-events:none;
+  background:#160d29c9;color:#ffeaf7;border-radius:14px;font-size:clamp(12px,1.4vw,15px)}
+body:has(#toast.on) #flightHint,body.ascent #flightHint{visibility:hidden}
 #toast{
   position:fixed;top:23%;left:50%;transform:translate(-50%,-50%) scale(.95);
   width:max-content;max-width:88vw;padding:9px 18px;opacity:0;pointer-events:none;z-index:20;

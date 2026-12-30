@@ -99,11 +99,13 @@ export function initSteering({ steering, basics, sound, planet, graphics, beacon
     if(best>=0){
       if(session.chase && exitDirection(session.cur,best).dot(session.fwd)<-0.7)
         controls.backStep=controls.press;
+      session.firefly?.depart(session.cur,best);
       session.to=best;session.t=0;
     }
   }
   function arrive() {
     if (session.gameMode !== 'exploration' || !session.hasStaff) return;
+    session.firefly?.arrive(session.cur);
     session.memory.mark(session.cur);
     session.checkpoint();
   }

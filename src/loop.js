@@ -44,7 +44,7 @@ export function initLoop({ loop, sound, basics, planet, graphics, landscape, fau
       if (!controls.snapCamera && !showResults && session.to < 0 && session.celebrate <= 0) steering.pickNext();
 
       // Arcade geodes grant a sprint only during the power window.
-      const speedMult = session.gameMode === 'exploration' ? 1 + gems.geodesCollected * 0.12 : (scoring.geodePowerTimer > 0 ? 1.12 : 1);
+      const speedMult = session.gameMode === 'exploration' ? (1 + gems.geodesCollected * 0.12)*session.firefly.multiplier : (scoring.geodePowerTimer > 0 ? 1.12 : 1);
       const bounceMult = 1 + gems.geodesCollected * 0.16;
 
       let moving = false;
@@ -110,6 +110,7 @@ export function initLoop({ loop, sound, basics, planet, graphics, landscape, fau
       alien.animateAlien(dt, time, moving, turnRate, speedMult, bounceMult, h, xAxis, volcProx);
       session.grove.update(dt,time);
       session.crystal.update(dt,time);
+      session.firefly.update(dt,time);
       view.updateView(dt, moving, turnRate);
       daylight.updateLighting(dt, time, volcProx);
       if (session.hasStaff) beacon.updateBeacon(dt, time);

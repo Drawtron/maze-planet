@@ -69,7 +69,9 @@ export function initBeacon({ beacon, basics, sound, planet, graphics, textures, 
 
   function triggerPing() {
     if (!session.hasStaff || session.temple?.active) return;
+    if (session.firefly?.recall()) return;
     if (beacon.pingCooldown > 0) return;
+    session.firefly?.arm();
     beacon.pingCooldown = 1.8;
     sound.AudioEngine.init();
     const exploring=session.gameMode==='exploration';
